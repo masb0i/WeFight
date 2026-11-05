@@ -29,7 +29,10 @@ import 'package:wefight/features/weight_log/presentation/weight_log_providers.da
 /// Target contoh supaya form terlihat terisi, bukan kosong.
 final _targetContoh = Target(
   batasBerat: 71,
-  tanggalTimbang: DateTime(2026, 11, 12),
+  // Relatif terhadap hari render, sama seperti `tool/seed_demo.dart`. Tanggal
+  // tetap membuat hitung mundur basi setiap hari, dan tangkapan layar akan
+  // bertabrakan dengan rekaman demo yang memakai data sungguhan.
+  tanggalTimbang: AppDate.hariIni().add(const Duration(days: 14)),
 );
 
 /// Catatan contoh untuk layar Catat Berat mode ubah.
@@ -40,14 +43,14 @@ final _logContoh = WeightLog(
   catatan: 'Latihan pagi, badan terasa ringan.',
 );
 
-/// Enam catatan contoh — sama dengan data demo `tool/seed_demo.dart`
-/// (tren turun 76,4 → 73,6 kg) supaya tangkapan layar Riwayat tidak kosong.
+/// Lima catatan contoh — persis data demo sebelum rekaman menambah catatan
+/// hari ini (tren turun 76,4 → 73,6 kg) supaya tangkapan layar Riwayat tidak
+/// kosong dan angkanya sama dengan yang tampil di video.
 ///
 /// Urutannya **terbaru lebih dulu**, meniru `orderBy('tanggal', descending)`.
 List<WeightLog> _catatanContoh() {
   const pola = <({int mundur, double berat, String? catatan})>[
-    (mundur: 0, berat: 73.6, catatan: 'Timbang pagi'),
-    (mundur: 3, berat: 73.9, catatan: 'Hampir di batas'),
+    (mundur: 3, berat: 73.6, catatan: 'Hampir di batas'),
     (mundur: 7, berat: 74.3, catatan: null),
     (mundur: 14, berat: 75.1, catatan: 'Latihan pagi'),
     (mundur: 21, berat: 75.8, catatan: null),

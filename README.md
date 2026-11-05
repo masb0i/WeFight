@@ -11,7 +11,9 @@ Muay Thai. Pengguna mencatat berat harian, mengatur batas berat kelas dan tangga
 timbang, lalu melihat selisih berat serta hitung mundur ke hari timbang dalam satu
 layar.
 
-**[Buka aplikasi →](https://wefight-38409.web.app)** · akun demo: `fighter@wefight.demo` / `wefight123`
+**[Buka aplikasi →](https://wefight-38409.web.app)** · **[Tonton video presentasi (6 menit) →](https://youtu.be/NtJpNHbeBxg)**
+
+Akun demo: `fighter@wefight.demo` / `wefight123`
 
 Proyek individu mata kuliah **Mobile and Web Application Development**
 (Sistem Informasi, semester ganjil 2026/2027).
@@ -49,6 +51,7 @@ angka itu sekaligus — berat terakhir, selisih ke batas, dan sisa hari.
 | Aplikasi online | https://wefight-38409.web.app |
 | Cadangan | https://wefight-38409.firebaseapp.com |
 | Repository | https://github.com/masb0i/WeFight |
+| Video presentasi (UTS) | https://youtu.be/NtJpNHbeBxg |
 | Desain Figma (wireframe Minggu 4) | https://www.figma.com/design/je3J8Dtm45YIgMLQylv0CP/ |
 
 ## Fitur

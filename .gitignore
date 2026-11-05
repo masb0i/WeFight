@@ -62,3 +62,16 @@ app.*.map.json
 docs/DEMO_UAS.md
 worksheet/*.docx
 worksheet/*.pdf
+
+# Proposal UTS diserahkan lewat e-learning, bukan lewat repo.
+# Berkasnya tetap ada di docs/, hanya tidak ikut di-commit.
+docs/Proposal_UTS_WeFight.docx
+
+# Berkas kunci Office — muncul sendiri selama dokumen dibuka di Word/Excel.
+~$*
+
+# Proyek video (Remotion) — dependensi, hasil render, dan audio tidak ikut repo.
+video-rev/node_modules/
+video-rev/out/
+video-rev/public/audio/
+video-rev/public/demo/
