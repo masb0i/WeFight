@@ -35,6 +35,58 @@
 </head>
 <body>
   <!--
+    Latar ini tampil sebelum Flutter selesai dimuat (1-2 detik pertama).
+    Tanpa ini pengguna melihat halaman putih, lalu tiba-tiba burgundy —
+    kedipan yang paling terasa justru di kunjungan pertama.
+
+    Warna dan arahnya sama persis dengan `AppGradients.splash`
+    (#4B1218 -> #5C2320 -> #3E0D12, atas ke bawah), jadi saat kanvas Flutter
+    menggambar splash, tidak ada perubahan warna sama sekali.
+
+    Pemintal diletakkan di tengah: penanda bahwa halaman sedang memuat, tanpa
+    teks, supaya tidak bentrok dengan font yang belum terunduh. Kanvas Flutter
+    menutupinya begitu siap, jadi tidak perlu dilepas manual.
+  -->
+  <style>
+    html {
+      height: 100%;
+    }
+    body {
+      margin: 0;
+      height: 100%;
+      background: linear-gradient(180deg, #4b1218 0%, #5c2320 50%, #3e0d12 100%);
+      background-attachment: fixed;
+    }
+    .memuat {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .memuat span {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(254, 215, 184, 0.22);
+      border-top-color: #fed7b8;
+      border-radius: 50%;
+      animation: putar 0.9s linear infinite;
+    }
+    @keyframes putar {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .memuat span {
+        animation: none;
+      }
+    }
+  </style>
+  <div class="memuat" aria-hidden="true"><span></span></div>
+
+  <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
     or to give the user feedback during the initialization process.
