@@ -106,9 +106,11 @@ itu berarti menghapus target, bukan menghasilkan galat.
 
 ### Versi web
 
-Halaman Login memakai dua kolom: branding di kiri, kartu form di kanan.
+Halaman Login dan Daftar memakai dua kolom: branding di kiri, kartu form di kanan.
 
 ![Login versi web](docs/screenshots/16_login_web.png)
+
+![Daftar versi web](docs/screenshots/17_daftar_web.png)
 
 ![Dashboard versi web](docs/screenshots/08_dashboard_web.png)
 

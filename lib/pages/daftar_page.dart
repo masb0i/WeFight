@@ -16,9 +16,12 @@ import '../features/profile/models/user_profile.dart';
 import '../features/profile/presentation/profile_providers.dart';
 import '../features/auth/data/auth_error.dart';
 import '../features/auth/presentation/auth_providers.dart';
-import '../features/auth/presentation/widgets/auth_shell.dart';
+import '../features/auth/presentation/widgets/auth_layout.dart';
 
 /// H2 Daftar — prioritas Should.
+///
+/// Tata letak, latar, dan kartu memakai `AuthScaffold`/`AuthCard` bersama
+/// dengan halaman Login — lihat `widgets/auth_layout.dart`.
 class DaftarPage extends ConsumerStatefulWidget {
   const DaftarPage({super.key});
 
@@ -34,6 +37,8 @@ class _DaftarPageState extends ConsumerState<DaftarPage> {
   final _ulangi = TextEditingController();
 
   bool _loading = false;
+  bool _lihatSandi = false;
+  bool _lihatUlangi = false;
   String? _error;
 
   @override
@@ -92,88 +97,123 @@ class _DaftarPageState extends ConsumerState<DaftarPage> {
     }
   }
 
+  /// Tombol mata untuk kolom sandi — dipakai dua kali di halaman ini.
+  Widget _mataSandi({required bool terlihat, required VoidCallback ubah}) {
+    return IconButton(
+      tooltip: terlihat ? AppStrings.sembunyikanSandi : AppStrings.lihatSandi,
+      icon: Icon(
+        terlihat ? Icons.visibility_off : Icons.visibility,
+        size: 20,
+        color: AppColors.ink300,
+      ),
+      onPressed: _loading ? null : ubah,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AuthShell(
-      title: AppStrings.halamanDaftar,
-      subtitle: AppStrings.registerSubtitle,
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            AppStrings.sudahPunyaAkun,
-            style: AppTextStyles.caption.copyWith(color: AppColors.peach200),
-          ),
-          TextButton(
-            onPressed: _loading ? null : () => context.go(AppRoutes.login),
-            child: Text(
-              AppStrings.masuk,
-              style: AppTextStyles.label.copyWith(
-                color: AppColors.peach100,
-                fontWeight: FontWeight.w600,
+    return AuthScaffold(
+      kartu: AuthCard(
+        judul: AppStrings.buatAkun,
+        subjudul: AppStrings.registerSubtitle,
+        child: Form(
+          key: _formKey,
+          // Pesan kesalahan ikut diperbarui begitu kolom diubah (modul Minggu 7).
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppTextField(
+                controller: _nama,
+                label: AppStrings.namaLengkap,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                validator: Validators.nama,
+                enabled: !_loading,
               ),
-            ),
-          ),
-        ],
-      ),
-      child: Form(
-        key: _formKey,
-        // Pesan kesalahan ikut diperbarui begitu kolom diubah (modul Minggu 7).
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppTextField(
-              controller: _nama,
-              label: AppStrings.namaLengkap,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.words,
-              autofillHints: const [AutofillHints.name],
-              validator: Validators.nama,
-              enabled: !_loading,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppTextField(
-              controller: _email,
-              label: AppStrings.email,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.email],
-              validator: Validators.email,
-              enabled: !_loading,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppTextField(
-              controller: _password,
-              label: AppStrings.kataSandi,
-              obscure: true,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.newPassword],
-              validator: Validators.kataSandi,
-              enabled: !_loading,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            AppTextField(
-              controller: _ulangi,
-              label: AppStrings.ulangiKataSandi,
-              obscure: true,
-              textInputAction: TextInputAction.done,
-              validator: (v) =>
-                  Validators.konfirmasiKataSandi(v, _password.text),
-              onFieldSubmitted: (_) => _submit(),
-              enabled: !_loading,
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              ErrorText(_error!),
+              const SizedBox(height: AppSpacing.lg),
+              AppTextField(
+                controller: _email,
+                label: AppStrings.email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                validator: Validators.email,
+                enabled: !_loading,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppTextField(
+                controller: _password,
+                label: AppStrings.kataSandi,
+                obscure: !_lihatSandi,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.newPassword],
+                validator: Validators.kataSandi,
+                enabled: !_loading,
+                suffixIcon: _mataSandi(
+                  terlihat: _lihatSandi,
+                  ubah: () => setState(() => _lihatSandi = !_lihatSandi),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              AppTextField(
+                controller: _ulangi,
+                label: AppStrings.ulangiKataSandi,
+                obscure: !_lihatUlangi,
+                textInputAction: TextInputAction.done,
+                validator: (v) =>
+                    Validators.konfirmasiKataSandi(v, _password.text),
+                onFieldSubmitted: (_) => _submit(),
+                enabled: !_loading,
+                suffixIcon: _mataSandi(
+                  terlihat: _lihatUlangi,
+                  ubah: () => setState(() => _lihatUlangi = !_lihatUlangi),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                ErrorText(_error!),
+              ],
+              const SizedBox(height: AppSpacing.xxl),
+              PrimaryButton(
+                label: AppStrings.halamanDaftar,
+                icon: Icons.arrow_forward,
+                iconDiBelakang: true,
+                loading: _loading,
+                onPressed: _submit,
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    AppStrings.sudahPunyaAkun,
+                    style:
+                        AppTextStyles.caption.copyWith(color: AppColors.ink500),
+                  ),
+                  TextButton(
+                    onPressed:
+                        _loading ? null : () => context.go(AppRoutes.login),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      AppStrings.masuk,
+                      style: AppTextStyles.label.copyWith(
+                        color: AppColors.burgundy700,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
-            const SizedBox(height: AppSpacing.xxl),
-            PrimaryButton(
-              label: AppStrings.halamanDaftar,
-              loading: _loading,
-              onPressed: _submit,
-            ),
-          ],
+          ),
         ),
       ),
     );

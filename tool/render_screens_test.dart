@@ -304,5 +304,11 @@ void main() {
       route: AppRoutes.login,
       file: '16_login_web.png',
     );
+    await _shoot(
+      tester,
+      size: const Size(1440, 900),
+      route: AppRoutes.register,
+      file: '17_daftar_web.png',
+    );
   });
 }

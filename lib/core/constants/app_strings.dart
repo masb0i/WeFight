@@ -40,6 +40,9 @@ abstract final class AppStrings {
 
   // Halaman Login (H1) — teks khusus tata letak baru.
   static const selamatDatang = 'Selamat Datang';
+
+  // Halaman Daftar (H2) — judul kartu. Tombol simpannya tetap "Daftar".
+  static const buatAkun = 'Buat Akun';
   static const loginTagline =
       'Pantau berat badanmu, menuju hari timbang pertandingan Muay Thai.';
   static const lihatSandi = 'Lihat kata sandi';
@@ -47,7 +50,8 @@ abstract final class AppStrings {
   static const fiturLacak = 'Lacak Berat';
   static const fiturTarget = 'Pantau Target';
   static const fiturTren = 'Lihat Tren';
-  static const registerSubtitle = 'Buat akun untuk mulai mencatat berat badan.';
+  static const registerSubtitle =
+      'Satu akun untuk mencatat berat dan target timbangmu.';
   static const belumPunyaAkun = 'Belum punya akun?';
   static const sudahPunyaAkun = 'Sudah punya akun?';
   static const lupaKataSandi = 'Lupa kata sandi?';

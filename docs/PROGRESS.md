@@ -388,3 +388,15 @@ LULUS  Akun B menulis catatan atas nama akun A ... ditolak aturan
 - **Keputusan/kompromi:** `pubspec.yaml` kini mendeklarasikan `flutter_web_plugins: sdk: flutter` (sebelumnya hanya transitif) — `pubspec.lock` ikut berubah menjadi `direct main`.
 - **Kendala:** tidak ada. Tautan lama bergaya `#/...` tidak error — hash diabaikan, lalu redirect router mengarahkan ke `/login` atau Dashboard.
 - **Berikutnya:** entri 31 Okt baris 185 menyebut URL memakai strategi hash; entri ini yang berlaku sejak sekarang (PROGRESS bersifat *append-only*, jadi entri lama tidak diubah).
+
+## 2026-11-30 14:55 — H2 Daftar disamakan dengan Login
+- **Status:** selesai — sudah live dan sudah di-commit
+- **Yang dikerjakan:** Halaman Daftar masih memakai `AuthShell` lama, jadi terlihat seperti aplikasi yang berbeda setelah Login didesain ulang. Sekarang keduanya memakai kerangka yang sama.
+- **Bentuk:** bagian yang sama dipindah ke `lib/features/auth/presentation/widgets/auth_layout.dart` — `LatarAuth` (gradasi + foto berlapis), `BrandingAuth` (satu ikon sarung tinju + wordmark + tagline + tiga kartu fitur), `AuthCard` (kartu krem dengan judul dan subjudul), dan `AuthScaffold` (susunan dua kolom ≥1024 px / satu kolom di bawahnya). `login_page.dart` menyusut dari 581 ke 250 baris karena definisi tadi pindah ke sana.
+- **Yang bertambah di Daftar:** tombol mata pada **kedua** kolom sandi (terpisah, supaya membuka satu tidak ikut membuka yang lain), panah di belakang tombol "Daftar", kartu berjudul **"Buat Akun"**, dan tautan "Sudah punya akun? Masuk" di kaki kartu.
+- **`AuthShell` dihapus.** Setelah Daftar pindah, tidak ada lagi pemakainya; menyimpan dua kerangka berarti dua tempat yang bisa menyimpang lagi.
+- **Verifikasi:** `flutter analyze` bersih; `flutter test` **151/151** (termasuk tiga uji Daftar yang menekan tombol simpan di layar uji 800x600 — tombol tetap terjangkau); golden `03_daftar_mobile.png` diperbarui dan **`17_daftar_web.png`** dibuat baru; `16_login_web.png` **tidak berubah sama sekali**, tanda bahwa pemindahan kode tidak menggeser tata letak Login. Di situs live `/register` diperiksa lewat Chrome + DevTools Protocol: dua kolom, kartu "Buat Akun", tanpa teks terpotong.
+- **File disentuh:** `lib/features/auth/presentation/widgets/auth_layout.dart` (baru), `lib/features/auth/presentation/widgets/auth_shell.dart` (dihapus), `lib/pages/login_page.dart`, `lib/pages/daftar_page.dart`, `lib/core/constants/app_strings.dart`, `tool/render_screens_test.dart`, `docs/screenshots/03_daftar_mobile.png` + `17_daftar_web.png`, `README.md`
+- **Keputusan/kompromi:** judul kartu dibuat "Buat Akun" dan subjudulnya diubah menjadi "Satu akun untuk mencatat berat dan target timbangmu." — subjudul lama ("Buat akun untuk mulai mencatat berat badan.") mengulang kata yang sama dengan judul. Tombol simpannya tetap "Daftar" supaya cocok dengan nama halaman.
+- **Kendala:** tidak ada.
+- **Berikutnya:** video UTS masih memperlihatkan Login dan Daftar versi lama.
