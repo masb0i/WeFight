@@ -42,6 +42,11 @@ dependencies:
   firebase_auth: ^7.0.1
   cloud_firestore: ^7.1.0
 
+  # Dipakai `lib/app/url_strategy_web.dart` (impor bersyarat) supaya alamat web
+  # tidak memakai `#`. Tidak pernah diimpor di jalur Android/iOS.
+  flutter_web_plugins:
+    sdk: flutter
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
