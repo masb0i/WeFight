@@ -323,3 +323,68 @@ LULUS  Akun B menulis catatan atas nama akun A ... ditolak aturan
 - **Catatan kecil:** deskripsi rilis memuat satu karakter tak terlihat (`&#8203;`, zero-width space) setelah kata "Situs:". Tidak berpengaruh pada tampilan maupun pada tautan, tetapi akan terlihat kalau deskripsi itu diedit lagi. Boleh dibiarkan.
 - **Keadaan akhir repositori:** deskripsi, situs, 10 topik, social preview, rilis `v1.0.0`, README 312 baris — semuanya terisi. Wiki dan Projects mati. Lisensi sengaja kosong sesuai pernyataan di README §Catatan. Satu branch (`main`), satu tag.
 - **File disentuh:** `docs/PROGRESS.md` (tidak ada kode yang berubah)
+
+## 2026-10-31 00:45 — Video artefak UTS dibuat dengan Remotion (13 adegan, 4:13)
+- **Status:** selesai — berkas `video-uts/out/uts-wefight.mp4` sudah dirender
+- **Latar:** Artefak video adalah salah satu dari lima barang yang dinilai UTS dan satu-satunya yang belum ada. Dibuat dengan Remotion (React) agar isinya bisa ditelusuri ke dokumen: setiap angka di layar punya sumbernya di `docs/`, bukan dikarang di editor video.
+- **Bentuk:** 13 adegan, 1920 x 1080, 30 fps, H.264 CRF 18, durasi **4:13** (7602 bingkai). Narasi sintesis `id-ID-ArdiNeural`, rate -20 %, volume +45 % — setelan yang dipilih pemilik setelah menguji empat alternatif suara pria.
+- **Cara durasi dijaga tetap sinkron:** `src/narasi.ts` memuat durasi hasil ukur tiap berkas MP3 (diambil dari cap waktu terakhir SRT). Panjang adegan diturunkan dari angka itu ditambah jeda 0,35 detik (adegan terakhir 1,8 detik), jadi narasi dan visual tidak bisa meleset. Diperiksa pada hasil render: `silencedetect` menemukan jeda panjang di **12 dari 12** batas adegan, semuanya dalam 2 detik dari batas yang dihitung.
+- **Dua kesalahan isi yang tertangkap dan dibetulkan sebelum render final:**
+  1. Narasi adegan 5 menyebut "lima fitur Must", padahal tabel MoSCoW di `docs/ARTEFAK_UTS.md` §D berisi **tujuh** kebutuhan Must (K1–K5 fungsional, K6–K7 nonfungsional). Audio adegan itu dibuat ulang dengan kalimat yang benar; durasinya berubah 14,95 -> 19,03 detik dan tabel durasi ikut diperbarui.
+  2. Angka di adegan 2 semula ditulis dari ingatan. Diambil ulang dari tangkapan layar Dashboard yang benar-benar tampil: 73,6 kg, "2,6 kg di atas batas", target 71 kg, "13 hari lagi".
+- **Cacat yang ketahuan saat memeriksa hasil:** bingkai ponsel memakai `width` + `padding` tanpa `boxSizing: border-box`, sehingga bingkai 16 px lebih lebar dari gambarnya dan menyisakan pita gelap di sisi kanan. Dibetulkan di `src/parts.tsx`. Kartu yang memakai `height: 100%` di dalam baris flex juga sempat melar memenuhi tinggi layar dan menyisakan ruang kosong besar di dalamnya; diganti kartu setinggi isi yang ditengahkan.
+- **Verifikasi:** `tsc --noEmit` bersih; 13 still diperiksa satu per satu (`node tool/stills.mjs`) dan tata letaknya dibetulkan sebelum render final; berkas hasil diperiksa dengan ffmpeg — ada aliran video 1920x1080 30 fps **dan** audio AAC 48 kHz stereo, durasi 4:13,42, 17,9 MB.
+- **Temuan sampingan (bukan bagian video):** `docs/screenshots/01_splash_mobile.png` cacat — gradien latar hanya menutup sekitar 56 % lebar, sisanya latar Scaffold, sehingga tampak garis sambung vertikal. Layar login dengan gradien yang sama tidak cacat, jadi masalahnya khas halaman splash saat dirender. Karena itu adegan 1 memakai tangkapan layar **login**, bukan splash. Golden splash perlu dirender ulang sebelum dipakai lagi.
+- **File disentuh:** `video-uts/` (baru: `package.json`, `tsconfig.json`, `remotion.config.ts`, `README.md`, `.gitignore`, `src/{index,theme,fonts,narasi,ui,parts,Adegan,Root}.tsx`, `tool/stills.mjs`, `public/{fonts,narasi,shots}/`), `docs/PROGRESS.md`
+- **Berikutnya:** `video-uts/` belum dimasukkan ke git — menunggu keputusan pemilik apakah proyek video ikut repositori atau cukup berkas MP4-nya. Dua barang UTS lain yang belum ada: slide presentasi dan halaman rencana arsitektur pasca-UTS.
+
+## 2026-11-30 12:17 — H1 Login didesain ulang dengan latar berlapis
+- **Status:** selesai — sudah live dan sudah di-commit (`fb3670d`)
+- **Yang dikerjakan:** Halaman Login disusun ulang mengikuti dua referensi desain dari pemilik. Di layar ≥1024 px sekarang dua kolom — branding di kiri, kartu form di kanan; di bawahnya satu kolom yang ditengahkan lewat `LayoutBuilder` dan tetap bisa digulir saat papan ketik muncul.
+- **Latar berlapis:** gradasi burgundy dari kode tampil lebih dulu, foto petinju menyusul dengan fade 400 ms lewat `frameBuilder`. Halaman tidak pernah kosong saat menunggu gambar, dan foto tidak pernah menjadi syarat halaman bisa dipakai. Dua berkas WebP: `login_hero_desktop.webp` 1920x1080 kualitas 88 = 102,6 KB, `login_hero_mobile.webp` 1080x1920 kualitas 84 = 75,5 KB. WebP, **bukan AVIF** — dekoder AVIF di Flutter web belum merata.
+- **Yang sengaja tidak diikuti dari referensi:** tombol "Masuk dengan Google", "Ingat saya", dan tulisan "nomor telepon". Modul Minggu 9 menyebut login Google/telepon sebagai *hindari* (juga dilarang di paket Spark), dan Firebase sudah menyimpan sesi otomatis sehingga kotak centang "Ingat saya" tidak mengubah apa pun. Kartu fitur ketiga menjadi **"Lihat Tren"** — fitur yang benar-benar ada — bukan "Raih Pertandinganmu" yang menjanjikan hal di luar lingkup aplikasi.
+- **Tiga kesalahan yang tertangkap sebelum selesai:**
+  1. Golden test merekam login **tanpa foto**. Gambar didekode asinkron di zona fake-async `flutter_test`, jadi PNG tertangkap sebelum fotonya siap. Diperbaiki dengan `precacheImage` di dalam `tester.runAsync` pada `tool/render_screens_test.dart`.
+  2. **Overflow 48 px** saat ikon dipindah ke samping wordmark. Di uji tanpa font asli setiap huruf menjadi kotak selebar font-size, jadi baris tidak bisa menyusut. Diperbaiki dengan `Flexible` + `FittedBox` — sekaligus menutup kasus pengguna yang memperbesar ukuran teks.
+  3. Tautan "Daftar" **meleset 3 px** (y=847 pada layar 844) sehingga tidak bisa ditekan. Bukan uji yang dilonggarkan: jarak antar blok yang dirapatkan sampai semuanya muat tanpa menggulir.
+- **Lockup:** satu ikon `Icons.sports_mma` berukuran 1,22x tinggi wordmark dengan jarak 0,11x, "WeFight" dan tagline di sampingnya. Ikon Material punya padding bawaan sekitar 10% per sisi, jadi 0,98x masih terasa kecil — itu sebabnya 1,22x.
+- **Verifikasi:** `flutter analyze` bersih; `flutter test` **151/151**; golden `02_login_mobile.png` diperbarui dan **`16_login_web.png`** dibuat baru (sebelumnya tidak ada tangkapan layar login versi lebar karena halamannya dulu satu kolom di semua ukuran).
+- **File disentuh:** `lib/pages/login_page.dart` (ditulis ulang), `lib/core/constants/app_strings.dart`, `lib/core/widgets/primary_button.dart` (opsi `iconDiBelakang`), `pubspec.yaml` (blok `assets:`), `tool/render_screens_test.dart`, `assets/images/` (2 berkas baru), `docs/screenshots/`
+- **Keputusan/kompromi:** halaman **Daftar tidak ikut dirombak** — masih memakai `AuthShell` lama. Pemilik memilih menilai hasil Login lebih dulu.
+- **Kendala:** tidak ada.
+- **Berikutnya:** video UTS masih memperlihatkan login lama — hanya perlu render ulang bila ingin seragam dengan aplikasi.
+
+## 2026-11-30 13:42 — Splash: gradasi selebar layar (menutup cacat yang tercatat 31 Okt)
+- **Status:** selesai — sudah live dan sudah di-commit (`c7ae05a`)
+- **Yang dikerjakan:** Memperbaiki cacat yang tercatat pada entri 31 Okt: gradasi splash hanya menutupi sebagian lebar layar, menyisakan pita vertikal. Pemilik menemukannya sendiri saat membuka aplikasi live — di web pita itu menutupi 83% layar sehingga terlihat seperti halaman rusak.
+- **Sebabnya:** `Scaffold.body` memberi batas lebar **minimum 0** (longgar), dan `Container` ber-dekorasi **menyusut mengikuti anaknya**, tidak memaksa selebar layar. Anaknya `SafeArea > Padding > Column`, dan `Column` juga menyusut ke anak terlebarnya — teks kutipan **157,3 px**. Ditambah padding 32 + 32 menjadi **221,3 px**, angka yang sama di viewport 390 maupun 1920.
+- **Bukti ukur, bukan dugaan:** test sementara mencetak `tester.getSize()` tiap lapisan. Sebelum perbaikan `Container` gradasi 431,5 px pada viewport 1920; sesudahnya 1920. Lebar yang tidak berubah antara 390 dan 1920 itulah tanda pasti bahwa ia mengikuti teks, bukan layar. Tangkapan layar pemilik terlihat 332 px karena Windows memakai skala 150% (221,3 x 1,5).
+- **Perbaikan:** `constraints: const BoxConstraints.expand()` pada Container, plus komentar agar tidak terulang. Sekalian `LayoutBuilder` memberi skala layar lebar (lambang 116 px, wordmark 46 px pada ≥900 px) karena ukuran ponsel di layar 1920 terasa seperti halaman gagal memuat; di ponsel tidak berubah.
+- **Yang tidak perlu diubah:** `app_scaffold.dart` dan `auth_shell.dart` juga memakai `body: Container(gradient)`, tetapi anaknya (`Row` ber-`Expanded`, dan `Center`) memaksa selebar layar. Pola itu tetap rapuh — dicatat di komentar.
+- **Verifikasi:** `flutter analyze` bersih; `flutter test` **151/151**; golden dirender ulang dan **hanya** `01_splash_mobile.png` yang berubah; `main.dart.js` di situs live 3.119.416 byte = sama persis dengan build lokal.
+- **File disentuh:** `lib/pages/splash_page.dart`, `docs/screenshots/01_splash_mobile.png`
+- **Keputusan/kompromi:** tidak ada.
+- **Kendala:** tidak ada.
+- **Berikutnya:** latar `web/index.html` belum diwarnai — putih sebelum Flutter menyala.
+
+## 2026-11-30 14:40 — Web: latar gradasi dan pemintal sebelum Flutter menyala
+- **Status:** selesai — sudah live dan sudah di-commit (`87fcaf9`)
+- **Yang dikerjakan:** `web/index.html` tidak punya latar sama sekali, jadi kunjungan pertama menampilkan halaman **putih** 1–2 detik sebelum Flutter siap. Sekarang `<body>` memakai gradasi yang sama persis dengan `AppGradients.splash` (#4B1218 -> #5C2320 -> #3E0D12, atas ke bawah).
+- **Kenapa gradasi, bukan warna rata:** warna rata `#3E0D12` akan membuat layar terlihat **menjadi lebih terang** saat kanvas Flutter menggambar splash — kedipan yang berbeda, tapi tetap kedipan. Dengan gradasi yang sama, tidak ada perubahan warna sama sekali saat serah terima.
+- **Pemintal:** cincin 34 px peach di tengah, 0,9 detik per putaran. `pointer-events: none` supaya tidak pernah menghalangi klik, `aria-hidden` supaya tidak diumumkan pembaca layar, dan `prefers-reduced-motion` mematikan putarannya. Tanpa teks — font belum terunduh, teks akan berkedip berganti rupa.
+- **Verifikasi:** tangkapan Chrome pada jeda 250 ms menunjukkan gradasi burgundy + pemintal, **tidak ada putih**; `index.html` live 3.198 byte memuat gradasi, pemintal, keyframes, dan media query. Pemintal terbukti **tertutup** oleh aplikasi: pada `/login` di browser sungguhan tidak ada pemintal yang terlihat di atas halaman.
+- **File disentuh:** `web/index.html`
+- **Keputusan/kompromi:** pemintal tidak dilepas lewat JavaScript setelah Flutter siap, melainkan dibiarkan tertutup kanvas. Alasannya Flutter menambahkan tampilannya di akhir `<body>`, keduanya `position: fixed` tanpa `z-index`, jadi yang lebih belakang menang. Terverifikasi di browser.
+- **Kendala:** `chrome --headless --screenshot` **tidak bisa** memuat Flutter (CanvasKit) di mesin ini — dengan `--virtual-time-budget` 250 ms sampai 30 s hasilnya identik, artinya masih pra-boot. Verifikasi aplikasi live akhirnya memakai Chrome + DevTools Protocol (`--remote-debugging-port` + skrip Node yang memakai `WebSocket` bawaan Node 22).
+- **Berikutnya:** alamat masih memakai `#`.
+
+## 2026-11-30 14:41 — Web: alamat tanpa `#` lewat path URL strategy
+- **Status:** selesai — sudah live dan sudah di-commit (`d213784`)
+- **Yang dikerjakan:** Bawaan Flutter web menaruh rute di belakang `#` (`wefight-38409.web.app/#/login`). Pemilik menilai itu terlihat tidak rapi. Sekarang alamatnya `wefight-38409.web.app/login`, `.../history`, dan seterusnya (D27).
+- **Bentuk:** `usePathUrlStrategy()` dari `package:flutter_web_plugins` (bagian SDK, tanpa paket baru), dipanggil di `main()` **sebelum** `runApp`. Karena proyek ini juga Android, impornya lewat **export bersyarat**: `lib/app/url_strategy.dart` mengekspor `url_strategy_web.dart` bila `dart.library.js_interop`, dan `url_strategy_stub.dart` bila tidak — supaya build seluler tidak ikut mengimpor paket khusus web.
+- **Yang tidak perlu diubah:** `firebase.json` sudah punya `rewrites: ** -> /index.html` sejak M16. Aturan itulah yang membuat `/login` tidak 404 saat dibuka langsung atau di-refresh.
+- **Verifikasi:** delapan path diuji dengan curl — `/`, `/login`, `/register`, `/dashboard`, `/history`, `/target`, `/profile`, `/weight/new` semuanya **200**. Di browser sungguhan: `/login` merender halaman Login dengan `location.href` tanpa `#`; `/history` tanpa login **dialihkan ke `/login`**; `/` → splash → `/login`.
+- **File disentuh:** `lib/app/url_strategy.dart`, `lib/app/url_strategy_web.dart`, `lib/app/url_strategy_stub.dart` (tiga berkas baru), `lib/main.dart`, `pubspec.yaml`, `pubspec.lock`
+- **Keputusan/kompromi:** `pubspec.yaml` kini mendeklarasikan `flutter_web_plugins: sdk: flutter` (sebelumnya hanya transitif) — `pubspec.lock` ikut berubah menjadi `direct main`.
+- **Kendala:** tidak ada. Tautan lama bergaya `#/...` tidak error — hash diabaikan, lalu redirect router mengarahkan ke `/login` atau Dashboard.
+- **Berikutnya:** entri 31 Okt baris 185 menyebut URL memakai strategi hash; entri ini yang berlaku sejak sekarang (PROGRESS bersifat *append-only*, jadi entri lama tidak diubah).
