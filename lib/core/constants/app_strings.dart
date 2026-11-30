@@ -36,7 +36,17 @@ abstract final class AppStrings {
   static const email = 'Email';
   static const kataSandi = 'Kata Sandi';
   static const ulangiKataSandi = 'Ulangi Kata Sandi';
-  static const loginSubtitle = 'Masuk untuk menyimpan catatan beratmu.';
+  static const loginSubtitle = 'Masuk ke akun WeFight kamu.';
+
+  // Halaman Login (H1) — teks khusus tata letak baru.
+  static const selamatDatang = 'Selamat Datang';
+  static const loginTagline =
+      'Pantau berat badanmu, menuju hari timbang pertandingan Muay Thai.';
+  static const lihatSandi = 'Lihat kata sandi';
+  static const sembunyikanSandi = 'Sembunyikan kata sandi';
+  static const fiturLacak = 'Lacak Berat';
+  static const fiturTarget = 'Pantau Target';
+  static const fiturTren = 'Lihat Tren';
   static const registerSubtitle = 'Buat akun untuk mulai mencatat berat badan.';
   static const belumPunyaAkun = 'Belum punya akun?';
   static const sudahPunyaAkun = 'Sudah punya akun?';

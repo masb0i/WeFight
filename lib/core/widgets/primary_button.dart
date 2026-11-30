@@ -14,6 +14,7 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     this.onPressed,
     this.icon,
+    this.iconDiBelakang = false,
     this.loading = false,
     this.expand = true,
   });
@@ -21,6 +22,11 @@ class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Ikon diletakkan sesudah label, bukan sebelumnya. Dipakai tombol
+  /// "Masuk →" pada halaman login.
+  final bool iconDiBelakang;
+
   final bool loading;
 
   /// Bila false, lebar mengikuti isi (dipakai di dalam Row).
@@ -41,7 +47,7 @@ class PrimaryButton extends StatelessWidget {
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[
+              if (icon != null && !iconDiBelakang) ...[
                 Icon(icon, size: 20),
                 const SizedBox(width: AppSpacing.sm),
               ],
@@ -52,6 +58,10 @@ class PrimaryButton extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (icon != null && iconDiBelakang) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Icon(icon, size: 20),
+              ],
             ],
           );
 

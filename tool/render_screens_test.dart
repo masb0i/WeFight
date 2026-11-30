@@ -169,6 +169,20 @@ Future<void> _shoot(
   router.go(route);
   await tester.pumpAndSettle();
 
+  // Foto latar Login didekode secara asinkron. Di zona fake-async milik
+  // flutter_test, golden terekam sebelum gambarnya siap — hasilnya tangkapan
+  // layar yang hanya berisi gradasi, berbeda dari aplikasi sebenarnya.
+  // Precaching di runAsync memaksa dekode selesai lebih dulu.
+  if (route == AppRoutes.login) {
+    final aset = size.width < 700
+        ? 'assets/images/login_hero_mobile.webp'
+        : 'assets/images/login_hero_desktop.webp';
+    await tester.runAsync(() async {
+      await precacheImage(AssetImage(aset), tester.element(find.byType(MaterialApp)));
+    });
+    await tester.pumpAndSettle();
+  }
+
   await expectLater(
     find.byType(MaterialApp),
     matchesGoldenFile('../docs/screenshots/$file'),
@@ -281,6 +295,14 @@ void main() {
       size: const Size(390, 844),
       route: AppRoutes.dashboard,
       file: '15_dashboard_kosong_mobile.png',
+    );
+    // Login versi lebar: dua kolom, branding di kiri. Tidak ada di daftar
+    // sebelumnya karena halaman ini dulu hanya satu kolom di semua ukuran.
+    await _shoot(
+      tester,
+      size: const Size(1440, 900),
+      route: AppRoutes.login,
+      file: '16_login_web.png',
     );
   });
 }

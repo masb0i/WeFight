@@ -106,6 +106,10 @@ itu berarti menghapus target, bukan menghasilkan galat.
 
 ### Versi web
 
+Halaman Login memakai dua kolom: branding di kiri, kartu form di kanan.
+
+![Login versi web](docs/screenshots/16_login_web.png)
+
 ![Dashboard versi web](docs/screenshots/08_dashboard_web.png)
 
 | Lebar | Navigasi | Dashboard | Aksi "Catat Berat" |
