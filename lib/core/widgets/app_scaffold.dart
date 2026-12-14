@@ -23,9 +23,10 @@ class AppScaffold extends StatelessWidget {
     this.title,
     this.actions,
     this.showFab = true,
+    this.destinations = appDestinations,
   });
 
-  /// Indeks tujuan aktif (0 Dashboard, 1 Riwayat Berat, 2 Profil).
+  /// Indeks tujuan aktif pada [destinations].
   final int index;
 
   final Widget child;
@@ -37,6 +38,10 @@ class AppScaffold extends StatelessWidget {
 
   final bool showFab;
 
+  /// Daftar tujuan menu. Bawaannya menu atlet (D28: pengelola punya menu
+  /// sendiri, tetapi kerangka halamannya tetap sama).
+  final List<NavDestination> destinations;
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -47,6 +52,7 @@ class AppScaffold extends StatelessWidget {
         title: title,
         actions: actions,
         showFab: showFab,
+        destinations: destinations,
         child: child,
       );
     }
@@ -57,6 +63,7 @@ class AppScaffold extends StatelessWidget {
       title: title,
       actions: actions,
       showFab: showFab,
+      destinations: destinations,
       child: child,
     );
   }
@@ -72,6 +79,7 @@ class _MobileShell extends StatelessWidget {
     required this.title,
     required this.actions,
     required this.showFab,
+    required this.destinations,
     required this.child,
   });
 
@@ -79,6 +87,7 @@ class _MobileShell extends StatelessWidget {
   final String? title;
   final List<Widget>? actions;
   final bool showFab;
+  final List<NavDestination> destinations;
   final Widget child;
 
   @override
@@ -103,15 +112,16 @@ class _MobileShell extends StatelessWidget {
       // Dengan FAB melayang di atas bar, bar bisa rata tiga dan tidak ada
       // yang tertutup.
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      bottomNavigationBar: _BottomNav(index: index),
+      bottomNavigationBar: _BottomNav(index: index, destinations: destinations),
     );
   }
 }
 
 class _BottomNav extends StatelessWidget {
-  const _BottomNav({required this.index});
+  const _BottomNav({required this.index, required this.destinations});
 
   final int index;
+  final List<NavDestination> destinations;
 
   @override
   Widget build(BuildContext context) {
@@ -128,10 +138,10 @@ class _BottomNav extends StatelessWidget {
           height: 64,
           child: Row(
             children: [
-              for (var i = 0; i < appDestinations.length; i++)
+              for (var i = 0; i < destinations.length; i++)
                 Expanded(
                   child: _NavItem(
-                    destination: appDestinations[i],
+                    destination: destinations[i],
                     selected: index == i,
                   ),
                 ),
@@ -208,6 +218,7 @@ class _WideShell extends StatelessWidget {
     required this.title,
     required this.actions,
     required this.showFab,
+    required this.destinations,
     required this.child,
   });
 
@@ -216,6 +227,7 @@ class _WideShell extends StatelessWidget {
   final String? title;
   final List<Widget>? actions;
   final bool showFab;
+  final List<NavDestination> destinations;
   final Widget child;
 
   @override
@@ -229,7 +241,11 @@ class _WideShell extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.shell),
           child: Row(
             children: [
-              _SideNav(index: index, extended: extended),
+              _SideNav(
+                index: index,
+                extended: extended,
+                destinations: destinations,
+              ),
               Expanded(
                 child: ColoredBox(
                   color: AppColors.cream100,
@@ -278,10 +294,15 @@ class _WideHeader extends StatelessWidget {
 }
 
 class _SideNav extends StatelessWidget {
-  const _SideNav({required this.index, required this.extended});
+  const _SideNav({
+    required this.index,
+    required this.extended,
+    required this.destinations,
+  });
 
   final int index;
   final bool extended;
+  final List<NavDestination> destinations;
 
   @override
   Widget build(BuildContext context) {
@@ -301,9 +322,9 @@ class _SideNav extends StatelessWidget {
               ),
               child: _Logo(extended: extended),
             ),
-            for (var i = 0; i < appDestinations.length; i++)
+            for (var i = 0; i < destinations.length; i++)
               _SideItem(
-                destination: appDestinations[i],
+                destination: destinations[i],
                 selected: index == i,
                 extended: extended,
               ),

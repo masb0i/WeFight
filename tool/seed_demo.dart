@@ -63,6 +63,10 @@ Future<void> main(List<String> args) async {
         'uid': fieldTeks(sesi.uid),
         'nama': fieldTeks(_defaultNama),
         'email': fieldTeks(opsi.email),
+        // Akun yang dibuat lewat aplikasi SELALU berperan atlet. Menaikkan
+        // jadi admin hanya bisa lewat Firebase Console — lihat catatan di
+        // akhir keluaran skrip ini.
+        'peran': fieldTeks('atlet'),
         'dibuatPada': fieldWaktu(hariIni),
       },
     );
@@ -141,6 +145,16 @@ Future<void> main(List<String> args) async {
     stdout.writeln('Selesai. Masuk ke aplikasi dengan:');
     stdout.writeln('  email     : ${opsi.email}');
     stdout.writeln('  kata sandi: ${opsi.password}');
+    stdout.writeln('');
+    stdout.writeln('Akun ini berperan ATLET. Untuk mencoba peran pengelola:');
+    stdout.writeln('  1. Daftar akun kedua lewat aplikasi (mis. admin@wefight.demo).');
+    stdout.writeln('  2. Firebase Console -> Firestore -> users/{uid} akun itu');
+    stdout.writeln('     -> ubah field peran dari "atlet" menjadi "admin".');
+    stdout.writeln('  3. Masuk ulang di aplikasi. Menu "Panel Pengelola" muncul');
+    stdout.writeln('     di halaman Profil.');
+    stdout.writeln('');
+    stdout.writeln('Langkah manual itu disengaja: aplikasi tidak boleh bisa');
+    stdout.writeln('menaikkan peran sendiri, dan aturan Firestore menolaknya.');
   } on ApiException catch (e) {
     stderr.writeln('');
     stderr.writeln('GAGAL: ${e.pesan}');

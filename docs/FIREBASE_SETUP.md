@@ -67,37 +67,74 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Profil: hanya pemilik. uid ikut diperiksa agar isi dokumen konsisten.
+    function sudahMasuk() {
+      return request.auth != null;
+    }
+
+    function adalahAdmin() {
+      return sudahMasuk()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.peran == 'admin';
+    }
+
+    // Profil: pemilik, atau pengelola (baca saja).
     match /users/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null
+      allow read: if sudahMasuk()
+        && (request.auth.uid == uid || adalahAdmin());
+      allow create: if sudahMasuk()
         && request.auth.uid == uid
-        && request.resource.data.uid == uid;
+        && request.resource.data.uid == uid
+        && request.resource.data.peran == 'atlet';
+      allow update: if sudahMasuk()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && (
+          ('peran' in resource.data
+            && request.resource.data.peran == resource.data.peran)
+          || (!('peran' in resource.data)
+            && request.resource.data.peran == 'atlet')
+        );
+      allow delete: if false;
     }
 
-    // Target: document id = uid, hanya pemilik.
+    // Target: document id = uid, ditulis pemilik, dibaca pengelola juga.
     match /targets/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if sudahMasuk()
+        && (request.auth.uid == uid || adalahAdmin());
+      allow write: if sudahMasuk() && request.auth.uid == uid;
     }
 
-    // Catatan berat: uid adalah field, hanya pemilik.
+    // Catatan berat: uid adalah field, ditulis pemilik, dibaca pengelola juga.
     match /weightLogs/{logId} {
-      allow read, delete: if request.auth != null
-        && resource.data.uid == request.auth.uid;
-      allow create: if request.auth != null
+      allow read: if sudahMasuk()
+        && (resource.data.uid == request.auth.uid || adalahAdmin());
+      allow create: if sudahMasuk()
         && request.resource.data.uid == request.auth.uid;
-      allow update: if request.auth != null
+      allow update: if sudahMasuk()
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == request.auth.uid;
+      allow delete: if sudahMasuk()
+        && resource.data.uid == request.auth.uid;
     }
   }
 }
 ```
 
+**Peran pengelola (D28).** `users/{uid}.peran` berisi `atlet` atau `admin`.
+Aturan di atas menolak **setiap** permintaan yang mengubah `peran` dari aplikasi,
+jadi satu-satunya cara menaikkan akun adalah lewat Console:
+
+Firestore → `users` → dokumen `{uid}` → ubah `peran` menjadi `admin` → simpan,
+lalu masuk ulang di aplikasi.
+
+Dokumen lama yang belum punya field `peran` dibaca sebagai `atlet`; tidak perlu
+migrasi data.
+
 **Catatan teknis:** aturan `weightLogs` hanya bekerja untuk *query* yang menyaring
 `uid`, jadi kode wajib memakai
 `.where('uid', isEqualTo: user.uid)` — bukan mengambil semua lalu memfilter di
-Dart. Sudah dijadwalkan di M8-3.
+Dart. Sudah dijadwalkan di M8-3. Pengelola adalah pengecualian: ia memang
+membaca seluruh koleksi, dan aturan mengizinkannya lewat `adalahAdmin()`.
 
 **Nama field yang benar adalah `request.resource.data`, bukan `request.data`.**
 `request.data` tidak dikenal aturan Firestore sehingga setiap penulisan ditolak

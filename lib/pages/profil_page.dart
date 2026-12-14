@@ -10,6 +10,7 @@ import '../core/constants/app_text_styles.dart';
 import '../core/widgets/app_card.dart';
 import '../core/widgets/app_scaffold.dart';
 import '../features/auth/presentation/auth_providers.dart';
+import '../features/profile/presentation/profile_providers.dart';
 
 /// H7 Profil — prioritas Should.
 class ProfilPage extends ConsumerWidget {
@@ -51,6 +52,7 @@ class ProfilPage extends ConsumerWidget {
     final user = ref.watch(authStateProvider).asData?.value;
     final name = ref.watch(currentUserNameProvider);
     final initial = ref.watch(currentUserInitialProvider);
+    final adalahAdmin = ref.watch(adalahAdminProvider);
 
     return AppScaffold(
       index: 2,
@@ -91,7 +93,9 @@ class ProfilPage extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              AppStrings.profilFighter,
+                              adalahAdmin
+                                  ? AppStrings.profilPengelola
+                                  : AppStrings.profilFighter,
                               style: AppTextStyles.caption,
                             ),
                             if (user?.email != null) ...[
@@ -125,6 +129,18 @@ class ProfilPage extends ConsumerWidget {
                         label: AppStrings.riwayatMenu,
                         onTap: () => context.go(AppRoutes.riwayat),
                       ),
+                      // Hanya muncul untuk pengelola (D28). Menyembunyikan menu
+                      // bukan penjagaan — `AdminGate` dan aturan Firestore yang
+                      // menjaga. Ini sekadar tidak menawarkan pintu yang salah.
+                      if (adalahAdmin) ...[
+                        const Divider(height: 1, color: AppColors.border),
+                        _MenuTile(
+                          icon: Icons.shield_outlined,
+                          label: AppStrings.panelPengelola,
+                          subtitle: AppStrings.panelPengelolaPesan,
+                          onTap: () => context.go(AppRoutes.admin),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -152,11 +168,13 @@ class _MenuTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.subtitle,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +194,14 @@ class _MenuTile extends StatelessWidget {
         child: Icon(icon, size: 18, color: AppColors.burgundy700),
       ),
       title: Text(label, style: AppTextStyles.h3),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle!,
+              style: AppTextStyles.caption.copyWith(color: AppColors.ink500),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
       trailing: const Icon(
         Icons.chevron_right,
         size: 20,

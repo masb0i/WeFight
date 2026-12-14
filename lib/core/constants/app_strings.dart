@@ -99,6 +99,42 @@ abstract final class AppStrings {
   static const pengaturanTarget = 'Pengaturan Target';
   static const riwayatMenu = 'Riwayat Berat';
 
+  // Peran pengguna (D28).
+  static const peranAtlet = 'Atlet';
+  static const peranAdmin = 'Pengelola';
+  static const profilPengelola = 'Pengelola WeFight';
+  static const panelPengelola = 'Panel Pengelola';
+  static const panelPengelolaPesan =
+      'Melihat seluruh atlet dan memantau kesiapan hari timbang.';
+
+  // Panel Pengelola (H8).
+  static const navRingkasan = 'Ringkasan';
+  static const navAtlet = 'Atlet';
+  static const adminRingkasanJudul = 'Ringkasan';
+  static const adminAtletJudul = 'Data Atlet';
+  static const adminRingkasanSubjudul =
+      'Keadaan seluruh atlet, dihitung dari catatan yang mereka tulis sendiri.';
+  static const adminKpiTotalAtlet = 'Total Atlet';
+  static const adminKpiPunyaTarget = 'Punya Target';
+  static const adminKpiDiAtasBatas = 'Di Atas Batas';
+  static const adminKpiCatatanPekan = 'Catatan 7 Hari';
+  static const adminPerluPerhatian = 'Perlu Perhatian';
+  static const adminSemuaAman =
+      'Semua atlet sudah punya target dan catatan terbaru.';
+  static const adminBelumAdaAtlet =
+      'Belum ada atlet yang mendaftar. Ajak atlet membuat akun lebih dulu.';
+  static const adminMuatUlang = 'Muat ulang';
+  static const adminDimuatPada = 'Dimuat';
+  static const adminTidakAdaData = 'Belum ada data';
+  static const adminBeratTerakhir = 'Berat terakhir';
+  static const adminSelisih = 'Selisih ke batas';
+  static const adminSisaHari = 'Sisa hari';
+  static const adminJumlahCatatan = 'Catatan';
+  static const adminAksesDitolakJudul = 'Akses ditolak';
+  static const adminAksesDitolakPesan =
+      'Halaman ini hanya untuk pengelola. Akun kamu berperan atlet.';
+  static const adminKeDashboard = 'Ke Dashboard';
+
   // Splash.
   static const splashQuote = 'Latih diri, capai berat ideal.';
 

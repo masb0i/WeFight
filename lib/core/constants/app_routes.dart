@@ -13,6 +13,10 @@ abstract final class AppRoutes {
   static const riwayat = '/history';
   static const profil = '/profile';
 
+  // Panel pengelola (D28). Dijaga `AdminGate`, bukan hanya disembunyikan.
+  static const admin = '/admin';
+  static const adminAtlet = '/admin/atlet';
+
   /// Path edit untuk id tertentu.
   static String editBeratPath(String id) => '/weight/$id/edit';
 }

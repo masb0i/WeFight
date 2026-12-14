@@ -24,6 +24,7 @@ Proyek individu mata kuliah **Mobile and Web Application Development**
 
 - [Tentang proyek](#tentang-proyek)
 - [Fitur](#fitur)
+- [Peran pengguna](#peran-pengguna)
 - [Tangkapan layar](#tangkapan-layar)
 - [Cara menjalankan](#cara-menjalankan)
 - [Arsitektur](#arsitektur)
@@ -71,6 +72,36 @@ Aplikasi **hanya menampilkan data** — tidak memberi saran diet, rehidrasi, ata
 (satu-satunya butir yang belum dikerjakan). Lupa kata sandi sudah berfungsi dan
 diverifikasi dengan email sungguhan.
 
+## Peran pengguna
+
+Ada dua peran, disimpan pada `users/{uid}.peran`. Dokumen lama yang belum punya
+field ini dibaca sebagai `atlet` — tidak perlu migrasi data.
+
+| Peran | Antarmuka | Yang bisa dilakukan |
+|---|---|---|
+| **Atlet** (`atlet`) | Menu Dashboard · Riwayat · Profil | Mencatat berat, mengatur target timbang, melihat tren dan riwayatnya sendiri |
+| **Pengelola** (`admin`) | Menu Ringkasan · Atlet, dibuka dari Profil → Panel Pengelola | Melihat ringkasan seluruh atlet (4 KPI), daftar atlet beserta berat terakhir, selisih ke batas, dan sisa hari |
+
+Pengelola **hanya membaca** data atlet. Menulis catatan atau target tetap milik
+atlet masing-masing — dasbor pengelola adalah laporan, bukan alat pengawasan
+yang bisa mengubah data orang.
+
+### Mengaktifkan akun pengelola
+
+Aplikasi **tidak bisa** menaikkan peran siapa pun, dan itu disengaja: aturan
+Firestore menolak setiap penulisan yang mengubah `peran`. Satu-satunya jalan
+adalah lewat Firebase Console:
+
+1. Daftar akun baru lewat halaman **Daftar** (perannya selalu `atlet`), atau
+   pakai `pelatih@wefight.demo` yang dibuat otomatis oleh `tool/cek_isolasi.dart`.
+2. Firebase Console → **Cloud Firestore** → koleksi `users` → dokumen `{uid}`
+   akun itu → ubah `peran` dari `atlet` menjadi `admin`.
+3. Masuk ulang di aplikasi. Menu **Panel Pengelola** muncul di halaman Profil,
+   dan membuka `/admin` menampilkan dasbor pengelola.
+
+Kalau akun atlet membuka `/admin` langsung, yang muncul adalah halaman
+**Akses ditolak** — bukan dasbor kosong.
+
 ## Tangkapan layar
 
 <table>
@@ -113,6 +144,12 @@ Halaman Login dan Daftar memakai dua kolom: branding di kiri, kartu form di kana
 ![Daftar versi web](docs/screenshots/17_daftar_web.png)
 
 ![Dashboard versi web](docs/screenshots/08_dashboard_web.png)
+
+Panel pengelola — ringkasan dan daftar atlet:
+
+![Panel pengelola versi web](docs/screenshots/19_admin_ringkasan_web.png)
+
+![Data atlet versi web](docs/screenshots/20_admin_atlet_web.png)
 
 | Lebar | Navigasi | Dashboard | Aksi "Catat Berat" |
 |---|---|---|---|
@@ -266,7 +303,9 @@ tautannya benar-benar sampai ke kotak masuk.
 
 ## Keamanan data
 
-Setiap pengguna hanya bisa membaca dan menulis dokumennya sendiri. Aturannya ada di
+Setiap pengguna hanya bisa membaca dan menulis dokumennya sendiri, dengan satu
+pengecualian yang disengaja: **pengelola boleh membaca** seluruh data atlet untuk
+dasbornya, tetapi tidak boleh menulis ke data itu. Aturannya ada di
 [`firestore.rules`](firestore.rules) dan dipasang dengan:
 
 ```bash
@@ -276,8 +315,16 @@ firebase deploy --only firestore:rules
 Isolasi antar akun diuji otomatis, bukan hanya diperiksa manual:
 
 ```bash
-dart run tool/cek_isolasi.dart    # 5 pemeriksaan: akun B ditolak membaca/menulis data akun A
+dart run tool/cek_isolasi.dart    # 8 pemeriksaan + 3 opsional untuk pengelola
 ```
+
+Yang diuji skrip itu: akun B ditolak membaca catatan dan profil akun A, ditolak
+menulis atas nama akun A, dan **ditolak menaikkan perannya sendiri menjadi
+`admin`**. Tiga pemeriksaan sisi pengelola (baca catatan atlet, baca profil atlet, dan
+**tidak boleh menulis** catatan atlet) berjalan otomatis begitu akun
+`pelatih@wefight.demo` sudah dinaikkan lewat Console; sebelum itu dilewati
+dengan catatan. Akun pengelola sengaja akun ketiga, bukan akun pembanding —
+kalau akun pembanding yang dinaikkan, uji isolasinya sendiri jadi tidak berlaku.
 
 **Catatan tentang API key Firebase.** `lib/firebase_options.dart` dan
 `android/app/google-services.json` memang berisi API key, dan file itu ikut

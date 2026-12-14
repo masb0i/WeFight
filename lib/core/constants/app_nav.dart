@@ -36,6 +36,23 @@ const List<NavDestination> appDestinations = [
   ),
 ];
 
+/// Dua tujuan menu pengelola (D28). Dipisah dari menu atlet supaya
+/// `AppScaffold` bisa dipakai kedua peran tanpa menduplikasi sidebar.
+const List<NavDestination> adminDestinations = [
+  (
+    icon: Icons.space_dashboard_outlined,
+    activeIcon: Icons.space_dashboard,
+    label: AppStrings.navRingkasan,
+    route: AppRoutes.admin,
+  ),
+  (
+    icon: Icons.groups_outlined,
+    activeIcon: Icons.groups,
+    label: AppStrings.navAtlet,
+    route: AppRoutes.adminAtlet,
+  ),
+];
+
 /// Warna teks menu saat aktif/tidak aktif.
 abstract final class NavColors {
   static const active = AppColors.burgundy700;

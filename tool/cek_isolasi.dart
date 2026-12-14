@@ -15,6 +15,12 @@ import 'firebase_rest.dart';
 
 const _emailA = 'fighter@wefight.demo';
 const _emailB = 'rival@wefight.demo';
+
+/// Akun pengelola — sengaja akun ketiga, BUKAN akun B.
+///
+/// Kalau B dinaikkan jadi admin, uji isolasi di atas justru ikut gagal: B
+/// memang berhak membaca data A. Karena itu peran pengelola diuji terpisah.
+const _emailC = 'pelatih@wefight.demo';
 const _password = 'wefight123';
 
 var _lulus = 0;
@@ -108,6 +114,114 @@ Future<void> main() async {
       ),
     );
 
+    // 6. Akun B tidak boleh membaca profil akun A.
+    await _periksaTolak(
+      'Akun B membuka profil akun A',
+      () => api.bacaDokumen(path: 'users/${a.uid}', idToken: b.idToken),
+    );
+
+    // 7. Anti privilege escalation (D28): peran hanya boleh diubah lewat
+    // Console. Kalau ini lolos, seluruh model peran tidak ada artinya.
+    await _periksaTolak(
+      'Akun B menaikkan perannya sendiri menjadi admin',
+      () => api.tulisDokumen(
+        path: 'users/${b.uid}',
+        idToken: b.idToken,
+        fields: {
+          'uid': fieldTeks(b.uid),
+          'nama': fieldTeks('Rival Demo'),
+          'email': fieldTeks(_emailB),
+          'peran': fieldTeks('admin'),
+        },
+      ),
+    );
+
+    // 8. Peran tidak berubah setelah percobaan di atas.
+    //
+    // Dokumen profil akun B boleh saja belum ada (skrip ini hanya membuat akun
+    // Auth-nya). Itu diperlakukan sebagai atlet, bukan kegagalan.
+    var peranB = 'atlet';
+    try {
+      final profilB = await api.bacaDokumen(
+        path: 'users/${b.uid}',
+        idToken: b.idToken,
+      );
+      peranB = _nilaiTeks(profilB, 'peran') ?? 'atlet';
+    } on ApiException catch (e) {
+      if (e.kode != 'NOT_FOUND') rethrow;
+    }
+    _periksa(
+      'Peran akun B tetap atlet',
+      peranB != 'admin',
+      peranB,
+      'berubah menjadi admin — aturan gagal',
+    );
+
+    // 9. Pemeriksaan sisi pengelola memakai akun ketiga, yang harus
+    // dinaikkan lewat Console lebih dulu. Kalau belum, dilewati dengan
+    // catatan — bukan gagal — supaya skrip tetap berguna sebelum admin ada.
+    final c = await api.masukAtauDaftar(
+      email: _emailC,
+      password: _password,
+      nama: 'Pelatih Demo',
+    );
+    var peranC = 'atlet';
+    try {
+      final profilC = await api.bacaDokumen(
+        path: 'users/${c.uid}',
+        idToken: c.idToken,
+      );
+      peranC = _nilaiTeks(profilC, 'peran') ?? 'atlet';
+    } on ApiException catch (e) {
+      if (e.kode != 'NOT_FOUND') rethrow;
+    }
+
+    if (peranC == 'admin') {
+      final catatanAolehC = await api.kueri(
+        koleksi: 'weightLogs',
+        field: 'uid',
+        nilai: a.uid,
+        idToken: c.idToken,
+      );
+      _periksa(
+        'Pengelola membaca catatan atlet A',
+        catatanAolehC.isNotEmpty,
+        '${catatanAolehC.length} catatan',
+        'kosong — periksa aturan baca untuk pengelola',
+      );
+
+      final profilAolehC = await api.bacaDokumen(
+        path: 'users/${a.uid}',
+        idToken: c.idToken,
+      );
+      _periksa(
+        'Pengelola membaca profil atlet A',
+        _nilaiTeks(profilAolehC, 'nama') != null,
+        _nilaiTeks(profilAolehC, 'nama') ?? '(tanpa nama)',
+        'profil tidak terbaca oleh pengelola',
+      );
+
+      // Pengelola hanya MEMBACA. Menulis catatan atlet harus tetap ditolak.
+      await _periksaTolak(
+        'Pengelola menulis catatan atas nama atlet A',
+        () => api.tulisDokumen(
+          path: 'weightLogs/uji-pengelola',
+          idToken: c.idToken,
+          fields: {
+            'uid': fieldTeks(a.uid),
+            'tanggal': fieldTeks(kunciTanggal(DateTime.now())),
+            'berat': fieldAngka(70.0),
+            'catatan': fieldKosong(),
+            'dibuatPada': fieldWaktu(DateTime.now()),
+            'diperbaruiPada': fieldWaktu(DateTime.now()),
+          },
+        ),
+      );
+    } else {
+      stdout.writeln('  LEWAT  Pemeriksaan pengelola ... akun $_emailC belum '
+          'berperan admin (lihat README §Peran pengguna)');
+    }
+
     stdout.writeln('');
   } on ApiException catch (e) {
     _gagal++;
@@ -145,6 +259,17 @@ String _idDokumen(Map<String, dynamic> dokumen) {
   final nama = (dokumen['name'] as String?) ?? '';
   final potong = nama.split('/');
   return potong.isEmpty ? nama : potong.last;
+}
+
+/// Membaca satu field teks dari dokumen REST (`{"fields":{"peran":{...}}}`).
+/// Mengembalikan null bila field tidak ada — dokumen lama memang begitu.
+String? _nilaiTeks(Map<String, dynamic> dokumen, String field) {
+  final fields = dokumen['fields'];
+  if (fields is! Map) return null;
+  final isi = fields[field];
+  if (isi is! Map) return null;
+  final nilai = isi['stringValue'];
+  return nilai is String ? nilai : null;
 }
 
 /// Pemeriksaan yang **harus** berakhir dengan penolakan aturan Firestore.

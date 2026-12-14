@@ -4,38 +4,84 @@ rules_version = '2';
 // Isi yang sama juga ditampilkan di docs/FIREBASE_SETUP.md §D untuk
 // pemasangan manual lewat console.
 //
-// Prinsip: pengguna hanya boleh membaca/menulis dokumen miliknya sendiri
-// (aturan bisnis §3 poin 8 — data terisolasi per uid).
+// Dua lapis aturan:
+//   1. Isolasi data — pengguna hanya menyentuh dokumennya sendiri
+//      (aturan bisnis PLAN §3 poin 8).
+//   2. Peran — `users/{uid}.peran` menentukan siapa pengelola (D28).
+//      Pengelola boleh MEMBACA semua data atlet untuk memantau, tetapi
+//      tidak boleh menulis ke data atlet, dan tidak ada seorang pun yang
+//      bisa menaikkan perannya sendiri menjadi admin lewat aplikasi.
+//
+// Catatan penting soal nama field: yang benar `request.resource.data`
+// (isi dokumen setelah ditulis), BUKAN `request.data` — yang terakhir
+// tidak dikenal sehingga selalu berakhir "permission denied".
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Profil: hanya pemilik. uid ikut diperiksa agar isi dokumen konsisten.
-    match /users/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.data.uid == uid;
+    function sudahMasuk() {
+      return request.auth != null;
     }
 
-    // Target: document id = uid, hanya pemilik.
+    /// Pengelola = dokumen `users/{uid}` miliknya berisi peran 'admin'.
+    ///
+    /// `get()` dihitung satu pembacaan dokumen oleh Firestore. Aman di paket
+    /// Spark (50.000/hari), tetapi biaya itu nyata dan dicatat di README.
+    function adalahAdmin() {
+      return sudahMasuk()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.peran == 'admin';
+    }
+
+    // Profil.
+    // - Dibaca pemilik, atau pengelola (untuk daftar atlet).
+    // - Dibuat hanya oleh pemiliknya, dan peran awalnya WAJIB 'atlet'.
+    // - Diubah hanya oleh pemiliknya, dan `peran` tidak boleh berubah.
+    //   Dokumen lama yang belum punya `peran` boleh diisi 'atlet' sekali;
+    //   memakai `'peran' in resource.data` lebih dulu supaya tidak ada
+    //   pembacaan field yang tidak ada (itu membuat aturan gagal).
+    // - Tidak boleh dihapus: menghapus profil membuat pencarian peran gagal.
+    match /users/{uid} {
+      allow read: if sudahMasuk()
+        && (request.auth.uid == uid || adalahAdmin());
+
+      allow create: if sudahMasuk()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.peran == 'atlet';
+
+      allow update: if sudahMasuk()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && (
+          ('peran' in resource.data
+            && request.resource.data.peran == resource.data.peran)
+          || (!('peran' in resource.data)
+            && request.resource.data.peran == 'atlet')
+        );
+
+      allow delete: if false;
+    }
+
+    // Target: document id = uid. Ditulis hanya pemilik, dibaca pengelola juga.
     match /targets/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if sudahMasuk()
+        && (request.auth.uid == uid || adalahAdmin());
+      allow write: if sudahMasuk() && request.auth.uid == uid;
     }
 
     // Catatan berat: document id auto, uid adalah field.
-    // Query wajib menyaring uid (lihat weight_log_repository.dart).
-    //
-    // Catatan: nama field yang benar adalah `request.resource.data` (isi
-    // dokumen setelah ditulis), BUKAN `request.data` — yang terakhir tidak
-    // dikenal aturan Firestore sehingga selalu berakhir "permission denied".
+    // Query wajib menyaring uid (lihat weight_log_repository.dart); pengelola
+    // boleh membaca seluruh koleksi untuk dasbornya.
     match /weightLogs/{logId} {
-      allow read, delete: if request.auth != null
-        && resource.data.uid == request.auth.uid;
-      allow create: if request.auth != null
+      allow read: if sudahMasuk()
+        && (resource.data.uid == request.auth.uid || adalahAdmin());
+      allow create: if sudahMasuk()
         && request.resource.data.uid == request.auth.uid;
-      allow update: if request.auth != null
+      allow update: if sudahMasuk()
         && resource.data.uid == request.auth.uid
         && request.resource.data.uid == request.auth.uid;
+      allow delete: if sudahMasuk()
+        && resource.data.uid == request.auth.uid;
     }
   }
 }

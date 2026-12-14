@@ -19,12 +19,71 @@ import 'package:wefight/app/router.dart';
 import 'package:wefight/app/theme.dart';
 import 'package:wefight/core/constants/app_routes.dart';
 import 'package:wefight/core/utils/date_format.dart';
+import 'package:wefight/features/admin/models/admin_data.dart';
+import 'package:wefight/features/admin/presentation/admin_providers.dart';
 import 'package:wefight/features/auth/presentation/auth_providers.dart';
+import 'package:wefight/features/profile/models/user_profile.dart';
+import 'package:wefight/features/profile/presentation/profile_providers.dart';
 import 'package:wefight/features/target/models/target.dart';
 import 'package:wefight/features/target/presentation/target_providers.dart';
 import 'package:wefight/features/weight_log/data/weight_log_repository.dart';
 import 'package:wefight/features/weight_log/models/weight_log.dart';
 import 'package:wefight/features/weight_log/presentation/weight_log_providers.dart';
+
+/// Profil contoh untuk tangkapan layar halaman Login/Daftar/Profil.
+const _profilAtlet = UserProfile(
+  uid: 'uid-demo',
+  nama: 'Fighter Demo',
+  email: 'fighter@wefight.demo',
+);
+
+/// Profil pengelola — dipakai tangkapan layar panel admin (D28).
+const _profilAdmin = UserProfile(
+  uid: 'uid-admin',
+  nama: 'Pelatih Demo',
+  email: 'admin@wefight.demo',
+  peran: Peran.admin,
+);
+
+/// Data dasbor pengelola: tiga atlet dengan keadaan berbeda supaya KPI,
+/// daftar "perlu perhatian", dan tabel tidak tampak kosong.
+AdminData _adminContoh() {
+  final hariIni = AppDate.hariIni();
+  return AdminData.dari(
+    pengguna: const [
+      UserProfile(
+        uid: 'uid-demo',
+        nama: 'Fighter Demo',
+        email: 'fighter@wefight.demo',
+      ),
+      UserProfile(
+        uid: 'uid-rival',
+        nama: 'Rival Demo',
+        email: 'rival@wefight.demo',
+      ),
+      UserProfile(
+        uid: 'uid-sparring',
+        nama: 'Sparring Partner',
+        email: 'sparring@wefight.demo',
+      ),
+    ],
+    target: {
+      'uid-demo': (batas: 71.0, tanggal: hariIni.add(const Duration(days: 14))),
+      'uid-sparring': (batas: 68.0, tanggal: hariIni.add(const Duration(days: 3))),
+    },
+    catatanPerUid: {
+      'uid-demo': [
+        WeightLog(tanggal: hariIni.subtract(const Duration(days: 3)), berat: 73.6),
+        WeightLog(tanggal: hariIni.subtract(const Duration(days: 7)), berat: 74.3),
+      ],
+      'uid-sparring': [
+        WeightLog(tanggal: hariIni, berat: 70.5),
+        WeightLog(tanggal: hariIni.subtract(const Duration(days: 9)), berat: 70.9),
+      ],
+    },
+    hariIni: hariIni,
+  );
+}
 
 /// Target contoh supaya form terlihat terisi, bukan kosong.
 final _targetContoh = Target(
@@ -133,6 +192,8 @@ Future<void> _shoot(
   required String file,
   Target? target,
   List<WeightLog>? logs,
+  UserProfile? profil,
+  AdminData? adminData,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -157,6 +218,14 @@ Future<void> _shoot(
         // memanggil Firestore.
         weightLogsProvider.overrideWith(
           (ref) => Stream<List<WeightLog>>.value(logs ?? const <WeightLog>[]),
+        ),
+        // Peran (D28). Tanpa override, provider membaca `users/{uid}` dari
+        // Firestore yang tidak ada di lingkungan uji.
+        profilProvider.overrideWith(
+          (ref) => Stream<UserProfile?>.value(profil ?? _profilAtlet),
+        ),
+        adminDataProvider.overrideWith(
+          (ref) async => adminData ?? _adminContoh(),
         ),
       ],
       child: MaterialApp.router(
@@ -309,6 +378,30 @@ void main() {
       size: const Size(1440, 900),
       route: AppRoutes.register,
       file: '17_daftar_web.png',
+    );
+
+    // Panel pengelola (D28). Memakai profil admin, bukan atlet — kalau tidak,
+    // AdminGate akan merender halaman "Akses ditolak".
+    await _shoot(
+      tester,
+      size: const Size(390, 844),
+      route: AppRoutes.admin,
+      file: '18_admin_ringkasan_mobile.png',
+      profil: _profilAdmin,
+    );
+    await _shoot(
+      tester,
+      size: const Size(1440, 900),
+      route: AppRoutes.admin,
+      file: '19_admin_ringkasan_web.png',
+      profil: _profilAdmin,
+    );
+    await _shoot(
+      tester,
+      size: const Size(1440, 900),
+      route: AppRoutes.adminAtlet,
+      file: '20_admin_atlet_web.png',
+      profil: _profilAdmin,
     );
   });
 }

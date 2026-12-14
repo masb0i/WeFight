@@ -10,6 +10,9 @@ import '../core/constants/app_spacing.dart';
 import '../core/constants/app_strings.dart';
 import '../core/constants/app_text_styles.dart';
 import '../features/auth/data/auth_repository.dart';
+import '../features/profile/presentation/widgets/admin_gate.dart';
+import '../pages/admin_atlet_page.dart';
+import '../pages/admin_ringkasan_page.dart';
 import '../pages/login_page.dart';
 import '../pages/daftar_page.dart';
 import '../pages/dashboard_page.dart';
@@ -76,6 +79,22 @@ GoRouter buildAppRouter({AuthRepository? auth}) {
         path: AppRoutes.profil,
         name: 'profil',
         builder: (context, state) => const ProfilPage(),
+      ),
+      // Panel pengelola (D28). Dibungkus `AdminGate`, jadi atlet yang mengetik
+      // /admin langsung melihat "Akses ditolak" — bukan halaman kosong.
+      GoRoute(
+        path: AppRoutes.admin,
+        name: 'admin',
+        builder: (context, state) => const AdminGate(
+          child: AdminRingkasanPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.adminAtlet,
+        name: 'adminAtlet',
+        builder: (context, state) => const AdminGate(
+          child: AdminAtletPage(),
+        ),
       ),
     ],
     errorBuilder: (context, state) =>
