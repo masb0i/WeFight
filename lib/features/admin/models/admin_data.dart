@@ -90,17 +90,37 @@ class AtletRingkas {
   }
 }
 
+/// Satu baris "aktivitas terbaru" di dasbor pengelola: catatan berat siapa,
+/// berapa, kapan.
+class Aktivitas {
+  const Aktivitas({
+    required this.uid,
+    required this.namaAtlet,
+    required this.berat,
+    required this.tanggal,
+  });
+
+  final String uid;
+  final String namaAtlet;
+  final double berat;
+  final DateTime tanggal;
+}
+
 /// Seluruh data yang dibaca dasbor pengelola.
 class AdminData {
   const AdminData({
     required this.atlet,
     required this.catatanTujuhHari,
+    this.aktivitas = const <Aktivitas>[],
   });
 
   final List<AtletRingkas> atlet;
 
   /// Jumlah catatan berat dari semua atlet dalam 7 hari terakhir.
   final int catatanTujuhHari;
+
+  /// Lima catatan terbaru lintas atlet, terbaru lebih dulu.
+  final List<Aktivitas> aktivitas;
 
   int get totalAtlet => atlet.length;
 
@@ -109,6 +129,16 @@ class AdminData {
   int get jumlahDiAtasBatas => atlet.where((a) => a.diAtasBatas).length;
 
   int get jumlahTanpaCatatan => atlet.where((a) => !a.punyaCatatan).length;
+
+  // Empat keranjang keadaan atlet — jumlahnya selalu sama dengan totalAtlet.
+  int get jumlahBelumTarget => atlet.where((a) => !a.punyaTarget).length;
+
+  int get jumlahBelumCatatan =>
+      atlet.where((a) => a.punyaTarget && !a.punyaCatatan).length;
+
+  int get jumlahSesuai => atlet
+      .where((a) => a.punyaTarget && a.punyaCatatan && !a.diAtasBatas)
+      .length;
 
   /// Atlet yang punya satu alasan untuk ditindaklanjuti, paling mendesak dulu.
   List<AtletRingkas> get perluPerhatian {
@@ -142,13 +172,19 @@ class AdminData {
     required Map<String, List<WeightLog>> catatanPerUid,
     required DateTime hariIni,
   }) {
+    // Hanya catatan milik atlet yang benar-benar terdaftar. Dokumen yatim
+    // (uid tanpa profil — sisa uji manual) tidak ikut dihitung dan tidak
+    // muncul sebagai "Atlet" tanpa nama di aktivitas terbaru.
+    final uidTerdaftar = {for (final p in pengguna) p.uid};
+
     final batasTujuhHari = hariIni.subtract(const Duration(days: 6));
     var catatanTujuhHari = 0;
-    for (final daftar in catatanPerUid.values) {
+    catatanPerUid.forEach((uid, daftar) {
+      if (!uidTerdaftar.contains(uid)) return;
       for (final log in daftar) {
         if (!log.tanggal.isBefore(batasTujuhHari)) catatanTujuhHari++;
       }
-    }
+    });
 
     final atlet = <AtletRingkas>[];
     for (final profil in pengguna) {
@@ -176,6 +212,25 @@ class AdminData {
       );
     }
 
-    return AdminData(atlet: atlet, catatanTujuhHari: catatanTujuhHari);
+    // Aktivitas terbaru lintas atlet. Nama diambil dari daftar pengguna yang
+    // sudah dibaca — tidak ada pembacaan tambahan.
+    final namaPerUid = {for (final p in pengguna) p.uid: p.nama};
+    final semuaAktivitas = <Aktivitas>[];
+    catatanPerUid.forEach((uid, daftar) {
+      final nama = namaPerUid[uid];
+      if (nama == null) return;
+      for (final log in daftar) {
+        semuaAktivitas.add(
+          Aktivitas(uid: uid, namaAtlet: nama, berat: log.berat, tanggal: log.tanggal),
+        );
+      }
+    });
+    semuaAktivitas.sort((a, b) => b.tanggal.compareTo(a.tanggal));
+
+    return AdminData(
+      atlet: atlet,
+      catatanTujuhHari: catatanTujuhHari,
+      aktivitas: semuaAktivitas.take(5).toList(),
+    );
   }
 }

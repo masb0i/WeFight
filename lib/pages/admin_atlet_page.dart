@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_nav.dart';
+import '../core/constants/app_routes.dart';
 import '../core/constants/app_spacing.dart';
 import '../core/constants/app_strings.dart';
 import '../core/constants/app_text_styles.dart';
@@ -14,15 +16,33 @@ import '../core/widgets/gagal_muat.dart';
 import '../features/admin/models/admin_data.dart';
 import '../features/admin/presentation/admin_providers.dart';
 
-/// H9 Data Atlet — daftar seluruh atlet untuk pengelola (D28).
+/// Saringan daftar atlet. "Sesuai target" berarti punya target, punya catatan,
+/// dan berat terakhirnya tidak di atas batas.
+enum SaringanAtlet { semua, diAtasBatas, sesuai, belumTarget }
+
+/// H9 Data Atlet — daftar seluruh atlet untuk pengelola (D28, D30).
 ///
-/// Satu baris per atlet. Angka yang ditampilkan sama dengan yang dilihat atlet
-/// di dasbornya sendiri, karena dihitung dengan `WeightMath` yang sama.
-class AdminAtletPage extends ConsumerWidget {
+/// Bisa dicari menurut nama/email dan disaring menurut keadaan target. Mengetuk
+/// satu baris membuka detail atlet (read-only).
+class AdminAtletPage extends ConsumerStatefulWidget {
   const AdminAtletPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdminAtletPage> createState() => _AdminAtletPageState();
+}
+
+class _AdminAtletPageState extends ConsumerState<AdminAtletPage> {
+  final _cari = TextEditingController();
+  SaringanAtlet _saringan = SaringanAtlet.semua;
+
+  @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final data = ref.watch(adminDataProvider);
     final lebar = MediaQuery.sizeOf(context).width;
     final padding = lebar >= AppBreakpoints.mobile
@@ -59,7 +79,12 @@ class AdminAtletPage extends ConsumerWidget {
               error: (_, _) => GagalMuatHalaman(
                 onCobaLagi: () => ref.invalidate(adminDataProvider),
               ),
-              data: (isi) => _Daftar(data: isi),
+              data: (isi) => _Isi(
+                data: isi,
+                cari: _cari,
+                saringan: _saringan,
+                onSaringan: (s) => setState(() => _saringan = s),
+              ),
             ),
           ),
         ),
@@ -68,16 +93,22 @@ class AdminAtletPage extends ConsumerWidget {
   }
 }
 
-class _Daftar extends StatelessWidget {
-  const _Daftar({required this.data});
+class _Isi extends StatelessWidget {
+  const _Isi({
+    required this.data,
+    required this.cari,
+    required this.saringan,
+    required this.onSaringan,
+  });
 
   final AdminData data;
+  final TextEditingController cari;
+  final SaringanAtlet saringan;
+  final ValueChanged<SaringanAtlet> onSaringan;
 
   @override
   Widget build(BuildContext context) {
-    final daftar = data.semuaTerurut;
-
-    if (daftar.isEmpty) {
+    if (data.totalAtlet == 0) {
       return AppCard(
         child: EmptyState(
           icon: Icons.groups_outlined,
@@ -87,15 +118,157 @@ class _Daftar extends StatelessWidget {
       );
     }
 
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var i = 0; i < daftar.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: AppColors.border),
-            _Baris(atlet: daftar[i]),
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: cari,
+      builder: (context, nilai, _) {
+        final daftar = _saring(data.semuaTerurut, nilai.text, saringan);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: cari,
+              style: AppTextStyles.body,
+              cursorColor: AppColors.burgundy700,
+              decoration: InputDecoration(
+                hintText: AppStrings.adminCariAtlet,
+                hintStyle: AppTextStyles.body.copyWith(color: AppColors.ink300),
+                prefixIcon: const Icon(
+                  Icons.search,
+                  size: 20,
+                  color: AppColors.ink500,
+                ),
+                filled: true,
+                fillColor: AppColors.white,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.md,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  borderSide:
+                      const BorderSide(color: AppColors.burgundy700, width: 1.5),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final s in SaringanAtlet.values)
+                  _ChipSaringan(
+                    label: _label(s),
+                    terpilih: s == saringan,
+                    onTap: () => onSaringan(s),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (daftar.isEmpty)
+              AppCard(
+                child: EmptyState(
+                  icon: Icons.search_off,
+                  title: AppStrings.adminFilterKosong,
+                  message: '',
+                ),
+              )
+            else
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < daftar.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 1, color: AppColors.border),
+                      _Baris(atlet: daftar[i]),
+                    ],
+                  ],
+                ),
+              ),
           ],
-        ],
+        );
+      },
+    );
+  }
+
+  static String _label(SaringanAtlet s) => switch (s) {
+        SaringanAtlet.semua => AppStrings.adminFilterSemua,
+        SaringanAtlet.diAtasBatas => AppStrings.adminFilterDiAtasBatas,
+        SaringanAtlet.sesuai => AppStrings.adminFilterSesuai,
+        SaringanAtlet.belumTarget => AppStrings.adminFilterBelumTarget,
+      };
+
+  static List<AtletRingkas> _saring(
+    List<AtletRingkas> semua,
+    String kueri,
+    SaringanAtlet saringan,
+  ) {
+    final q = kueri.trim().toLowerCase();
+    return semua.where((a) {
+      if (q.isNotEmpty) {
+        final nama = a.profil.nama.toLowerCase();
+        final email = a.profil.email.toLowerCase();
+        if (!nama.contains(q) && !email.contains(q)) return false;
+      }
+      return switch (saringan) {
+        SaringanAtlet.semua => true,
+        SaringanAtlet.diAtasBatas => a.diAtasBatas,
+        SaringanAtlet.sesuai =>
+          a.punyaTarget && a.punyaCatatan && !a.diAtasBatas,
+        SaringanAtlet.belumTarget => !a.punyaTarget,
+      };
+    }).toList();
+  }
+}
+
+class _ChipSaringan extends StatelessWidget {
+  const _ChipSaringan({
+    required this.label,
+    required this.terpilih,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool terpilih;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: terpilih,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: terpilih ? AppColors.burgundy700 : AppColors.white,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: terpilih ? AppColors.burgundy700 : AppColors.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: AppTextStyles.caption.copyWith(
+              color: terpilih ? AppColors.peach100 : AppColors.ink500,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -114,12 +287,17 @@ class _Baris extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, batas) {
         final lapang = batas.maxWidth >= 800;
-        return Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xl,
-            vertical: AppSpacing.md,
+        return InkWell(
+          onTap: () => context.push(
+            AppRoutes.adminAtletDetailPath(atlet.profil.uid),
           ),
-          child: _isi(lapang),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xl,
+              vertical: AppSpacing.md,
+            ),
+            child: _isi(lapang),
+          ),
         );
       },
     );
@@ -180,6 +358,8 @@ class _Baris extends StatelessWidget {
         ] else
           const SizedBox(width: AppSpacing.sm),
         _Status(atlet: atlet, ringkas: !lapang),
+        const SizedBox(width: AppSpacing.xs),
+        const Icon(Icons.chevron_right, size: 20, color: AppColors.ink300),
       ],
     );
   }

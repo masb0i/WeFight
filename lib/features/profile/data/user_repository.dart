@@ -11,6 +11,11 @@ abstract interface class UserRepository {
   Future<void> simpanProfil(UserProfile profil);
 
   Future<UserProfile?> ambil(String uid);
+
+  /// Mengubah nama tampilan saja. `peran` sengaja tidak ikut ditulis — aturan
+  /// Firestore menolak perubahan peran, dan permintaan yang tidak menyentuhnya
+  /// tetap lolos.
+  Future<void> ubahNama(String uid, String nama);
 }
 
 class FirestoreUserRepository implements UserRepository {
@@ -25,6 +30,11 @@ class FirestoreUserRepository implements UserRepository {
   Future<void> simpanProfil(UserProfile profil) {
     // merge: true supaya mendaftar ulang / login tidak menghapus field lain.
     return _users.doc(profil.uid).set(profil.toMap(), SetOptions(merge: true));
+  }
+
+  @override
+  Future<void> ubahNama(String uid, String nama) {
+    return _users.doc(uid).update({'nama': nama.trim()});
   }
 
   @override

@@ -21,6 +21,15 @@ final weightLogsProvider = StreamProvider<List<WeightLog>>((ref) {
   return ref.watch(weightLogRepositoryProvider).watchAll(uid);
 });
 
+/// Catatan berat milik atlet lain — dipakai pengelola di halaman detail atlet.
+///
+/// Aturan Firestore mengizinkan pengelola membaca seluruh koleksi, dan query
+/// tetap menyaring `uid` seperti biasa (tanpa `orderBy`, D24).
+final weightLogsProviderFor =
+    StreamProvider.family<List<WeightLog>, String>((ref, uid) {
+  return ref.watch(weightLogRepositoryProvider).watchAll(uid);
+});
+
 /// Catatan dengan tanggal terbaru — "berat terakhir" pada aturan bisnis
 /// §3 poin 6 (dari tanggal, bukan dari waktu dibuat).
 final beratTerakhirProvider = Provider<WeightLog?>((ref) {

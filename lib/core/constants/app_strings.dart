@@ -104,6 +104,10 @@ abstract final class AppStrings {
   static const peranAdmin = 'Pengelola';
   static const profilPengelola = 'Pengelola WeFight';
   static const panelPengelola = 'Panel Pengelola';
+  static const ubahNama = 'Ubah Nama';
+  static const namaDiperbarui = 'Nama diperbarui.';
+  static const namaGagal =
+      'Gagal mengubah nama. Periksa koneksi lalu coba lagi.';
   static const panelPengelolaPesan =
       'Melihat seluruh atlet dan memantau kesiapan hari timbang.';
 
@@ -119,6 +123,13 @@ abstract final class AppStrings {
   static const adminKpiDiAtasBatas = 'Di Atas Batas';
   static const adminKpiCatatanPekan = 'Catatan 7 Hari';
   static const adminPerluPerhatian = 'Perlu Perhatian';
+  static const adminDistribusiJudul = 'Sebaran Status Atlet';
+  static const adminStatusDiAtasBatas = 'Di atas batas';
+  static const adminStatusSesuai = 'Sesuai target';
+  static const adminStatusBelumCatatan = 'Belum ada catatan';
+  static const adminStatusBelumTarget = 'Belum ada target';
+  static const adminAktivitasJudul = 'Aktivitas Terbaru';
+  static const adminBelumAdaAktivitas = 'Belum ada catatan berat dari atlet mana pun.';
   static const adminSemuaAman =
       'Semua atlet sudah punya target dan catatan terbaru.';
   static const adminBelumAdaAtlet =
@@ -134,6 +145,22 @@ abstract final class AppStrings {
   static const adminAksesDitolakPesan =
       'Halaman ini hanya untuk pengelola. Akun kamu berperan atlet.';
   static const adminKeDashboard = 'Ke Dashboard';
+
+  // Data Atlet: pencarian, filter, detail.
+  static const adminCariAtlet = 'Cari nama atau email';
+  static const adminFilterSemua = 'Semua';
+  static const adminFilterDiAtasBatas = 'Di atas batas';
+  static const adminFilterSesuai = 'Sesuai target';
+  static const adminFilterBelumTarget = 'Belum ada target';
+  static const adminFilterKosong =
+      'Tidak ada atlet yang cocok dengan pencarian atau filter ini.';
+  static const adminDetailJudul = 'Detail Atlet';
+  static const adminTargetAtlet = 'Target Timbang';
+  static const adminBelumAdaTargetAtlet =
+      'Atlet ini belum menetapkan target timbang.';
+  static const adminRiwayatCatatan = 'Riwayat Catatan';
+  static const adminBelumAdaCatatan = 'Atlet ini belum pernah mencatat berat.';
+  static const adminAtletTidakDitemukan = 'Atlet tidak ditemukan.';
 
   // Panel Pengelola — Kelas Berat (D29).
   static const navKelas = 'Kelas';
@@ -156,6 +183,9 @@ abstract final class AppStrings {
   static const hintNamaKelas = 'Contoh: Flyweight';
   static const validasiNamaKelasKosong = 'Nama kelas wajib diisi.';
   static const validasiNamaKelasPanjang = 'Nama kelas maksimal 30 huruf.';
+  static const validasiNamaKelasGanda = 'Nama kelas itu sudah ada.';
+  static const adminKelasBelumDipakai = 'belum dipakai atlet';
+  static String adminKelasDipakai(int n) => '$n atlet memakai kelas ini';
   static const validasiBatasKelasKosong = 'Batas berat wajib diisi.';
   static const targetKelasLabel = 'Kelas Berat (opsional)';
   static const targetKelasHelper =

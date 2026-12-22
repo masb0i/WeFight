@@ -32,6 +32,31 @@ final peranProvider = Provider<Peran>((ref) {
   return ref.watch(profilProvider).asData?.value?.peran ?? Peran.atlet;
 });
 
+/// Nama yang ditampilkan di sapaan Dashboard dan halaman Profil.
+///
+/// Diambil dari dokumen profil lebih dulu: nama bisa diubah dari halaman
+/// Profil, dan perubahan itu harus langsung terlihat. `displayName` dari Auth
+/// hanya cadangan bila profil belum termuat.
+final namaPenggunaProvider = Provider<String>((ref) {
+  final profil = ref.watch(profilProvider).asData?.value;
+  final dariProfil = profil?.nama.trim() ?? '';
+  if (dariProfil.isNotEmpty) return dariProfil;
+
+  final user = ref.watch(authStateProvider).asData?.value;
+  final dariAuth = user?.displayName?.trim() ?? '';
+  if (dariAuth.isNotEmpty) return dariAuth;
+
+  final email = user?.email;
+  if (email != null && email.contains('@')) return email.split('@').first;
+  return 'Fighter';
+});
+
+/// Inisial untuk avatar, diturunkan dari [namaPenggunaProvider].
+final inisialPenggunaProvider = Provider<String>((ref) {
+  final nama = ref.watch(namaPenggunaProvider);
+  return nama.isEmpty ? 'F' : nama.substring(0, 1).toUpperCase();
+});
+
 /// `true` bila profil sudah termuat dan perannya admin.
 ///
 /// Dipakai untuk menyembunyikan menu, bukan untuk menjaga akses — penjagaan

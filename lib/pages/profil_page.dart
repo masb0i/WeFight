@@ -3,16 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/constants/app_colors.dart';
+import '../core/constants/app_nav.dart';
 import '../core/constants/app_routes.dart';
 import '../core/constants/app_spacing.dart';
 import '../core/constants/app_strings.dart';
 import '../core/constants/app_text_styles.dart';
+import '../core/utils/validators.dart';
 import '../core/widgets/app_card.dart';
 import '../core/widgets/app_scaffold.dart';
+import '../core/widgets/app_snackbar.dart';
+import '../core/widgets/app_text_field.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/profile/presentation/profile_providers.dart';
 
 /// H7 Profil — prioritas Should.
+///
+/// Dipakai kedua peran. Untuk atlet memakai menu utama aplikasi (Dashboard ·
+/// Riwayat · Profil); untuk pengelola memakai menu panel (Ringkasan · Atlet ·
+/// Kelas · Profil). Sebelumnya halaman ini selalu memakai menu atlet, sehingga
+/// pengelola yang sudah di dalam panel tidak punya jalan ke Profil — dan tidak
+/// bisa keluar.
 class ProfilPage extends ConsumerWidget {
   const ProfilPage({super.key});
 
@@ -44,18 +54,45 @@ class ProfilPage extends ConsumerWidget {
     await ref.read(authRepositoryProvider).signOut();
   }
 
+  Future<void> _ubahNama(
+    BuildContext context,
+    WidgetRef ref,
+    String namaSekarang,
+  ) async {
+    final uid = ref.read(currentUidProvider);
+    if (uid == null) return;
+
+    final namaBaru = await showDialog<String>(
+      context: context,
+      builder: (_) => _DialogNama(awal: namaSekarang),
+    );
+    if (namaBaru == null || !context.mounted) return;
+
+    try {
+      await ref.read(userRepositoryProvider).ubahNama(uid, namaBaru);
+      if (context.mounted) {
+        AppSnackBar.sukses(context, AppStrings.namaDiperbarui);
+      }
+    } catch (_) {
+      if (context.mounted) AppSnackBar.galat(context, AppStrings.namaGagal);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isWide = MediaQuery.sizeOf(context).width >= AppBreakpoints.mobile;
     final padding = isWide ? AppSpacing.pageWeb : AppSpacing.pageMobile;
 
     final user = ref.watch(authStateProvider).asData?.value;
-    final name = ref.watch(currentUserNameProvider);
-    final initial = ref.watch(currentUserInitialProvider);
+    final name = ref.watch(namaPenggunaProvider);
+    final initial = ref.watch(inisialPenggunaProvider);
     final adalahAdmin = ref.watch(adalahAdminProvider);
 
     return AppScaffold(
-      index: 2,
+      // Indeks menu mengikuti peran: menu panel punya 4 tujuan (Profil = 3),
+      // menu atlet 3 tujuan (Profil = 2).
+      index: adalahAdmin ? 3 : 2,
+      destinations: adalahAdmin ? adminDestinations : appDestinations,
       title: AppStrings.halamanProfil,
       showFab: false,
       child: SingleChildScrollView(
@@ -119,19 +156,30 @@ class ProfilPage extends ConsumerWidget {
                   child: Column(
                     children: [
                       _MenuTile(
-                        icon: Icons.flag_outlined,
-                        label: AppStrings.pengaturanTarget,
-                        onTap: () => context.push(AppRoutes.target),
+                        icon: Icons.edit_outlined,
+                        label: AppStrings.ubahNama,
+                        onTap: () => _ubahNama(context, ref, name),
                       ),
-                      const Divider(height: 1, color: AppColors.border),
-                      _MenuTile(
-                        icon: Icons.history,
-                        label: AppStrings.riwayatMenu,
-                        onTap: () => context.go(AppRoutes.riwayat),
-                      ),
-                      // Hanya muncul untuk pengelola (D28). Menyembunyikan menu
-                      // bukan penjagaan — `AdminGate` dan aturan Firestore yang
-                      // menjaga. Ini sekadar tidak menawarkan pintu yang salah.
+                      // Menu atlet tidak ditawarkan ke pengelola: halaman Target
+                      // dan Riwayat membaca catatan milik sendiri, dan akun
+                      // pengelola tidak punya catatan.
+                      if (!adalahAdmin) ...[
+                        const Divider(height: 1, color: AppColors.border),
+                        _MenuTile(
+                          icon: Icons.flag_outlined,
+                          label: AppStrings.pengaturanTarget,
+                          onTap: () => context.push(AppRoutes.target),
+                        ),
+                        const Divider(height: 1, color: AppColors.border),
+                        _MenuTile(
+                          icon: Icons.history,
+                          label: AppStrings.riwayatMenu,
+                          onTap: () => context.go(AppRoutes.riwayat),
+                        ),
+                      ],
+                      // Pintasan kembali ke dasbor pengelola. Menu panel juga
+                      // sudah memuat Ringkasan, tetapi pintasan ini menjaga
+                      // halaman Profil tetap sama bentuknya untuk keduanya.
                       if (adalahAdmin) ...[
                         const Divider(height: 1, color: AppColors.border),
                         _MenuTile(
@@ -159,6 +207,75 @@ class ProfilPage extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Dialog ubah nama. Mengembalikan nama baru lewat `Navigator.pop`, atau null
+/// bila dibatalkan.
+class _DialogNama extends StatefulWidget {
+  const _DialogNama({required this.awal});
+
+  final String awal;
+
+  @override
+  State<_DialogNama> createState() => _DialogNamaState();
+}
+
+class _DialogNamaState extends State<_DialogNama> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nama;
+
+  @override
+  void initState() {
+    super.initState();
+    _nama = TextEditingController(text: widget.awal);
+  }
+
+  @override
+  void dispose() {
+    _nama.dispose();
+    super.dispose();
+  }
+
+  void _simpan() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(_nama.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.cream200,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      title: const Text(AppStrings.ubahNama),
+      content: SizedBox(
+        width: 360,
+        child: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: AppTextField(
+            controller: _nama,
+            label: AppStrings.namaLengkap,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            validator: Validators.nama,
+            onFieldSubmitted: (_) => _simpan(),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(AppStrings.batal),
+        ),
+        FilledButton(
+          onPressed: _simpan,
+          child: const Text(AppStrings.simpan),
+        ),
+      ],
     );
   }
 }

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/constants/app_colors.dart';
+import '../core/constants/app_routes.dart';
 import '../core/constants/app_nav.dart';
 import '../core/constants/app_spacing.dart';
 import '../core/constants/app_strings.dart';
 import '../core/constants/app_text_styles.dart';
 import '../core/utils/angka.dart';
+import '../core/utils/date_format.dart';
 import '../core/widgets/app_card.dart';
 import '../core/widgets/app_scaffold.dart';
 import '../core/widgets/empty_state.dart';
@@ -97,7 +100,11 @@ class _Isi extends StatelessWidget {
         const SizedBox(height: AppSpacing.xl),
         _KpiGrid(data: data),
         const SizedBox(height: AppSpacing.gap),
+        _Distribusi(data: data),
+        const SizedBox(height: AppSpacing.gap),
         _PerluPerhatian(data: data),
+        const SizedBox(height: AppSpacing.gap),
+        _Aktivitas(data: data),
       ],
     );
   }
@@ -295,11 +302,16 @@ class _BarisAtlet extends StatelessWidget {
       if (atlet.jumlahCatatan > 0) '${atlet.jumlahCatatan} catatan',
     ].join(' · ');
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: [
-          CircleAvatar(
+    return InkWell(
+      onTap: () => context.push(
+        AppRoutes.adminAtletDetailPath(atlet.profil.uid),
+      ),
+      borderRadius: BorderRadius.circular(AppRadius.input),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            CircleAvatar(
             radius: 17,
             backgroundColor: AppColors.peach200.withValues(alpha: 0.7),
             child: Text(
@@ -332,7 +344,218 @@ class _BarisAtlet extends StatelessWidget {
               ],
             ),
           ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Sebaran keadaan atlet dalam empat keranjang. Batangnya proporsional
+/// terhadap jumlah atlet, jadi perbandingannya terbaca tanpa sumbu.
+class _Distribusi extends StatelessWidget {
+  const _Distribusi({required this.data});
+
+  final AdminData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = data.totalAtlet;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(AppStrings.adminDistribusiJudul, style: AppTextStyles.h3),
+          const SizedBox(height: AppSpacing.md),
+          _BarisStatus(
+            label: AppStrings.adminStatusDiAtasBatas,
+            jumlah: data.jumlahDiAtasBatas,
+            total: total,
+            warna: AppColors.danger,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _BarisStatus(
+            label: AppStrings.adminStatusSesuai,
+            jumlah: data.jumlahSesuai,
+            total: total,
+            warna: AppColors.success,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _BarisStatus(
+            label: AppStrings.adminStatusBelumCatatan,
+            jumlah: data.jumlahBelumCatatan,
+            total: total,
+            warna: AppColors.ink300,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _BarisStatus(
+            label: AppStrings.adminStatusBelumTarget,
+            jumlah: data.jumlahBelumTarget,
+            total: total,
+            warna: AppColors.peach200,
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _BarisStatus extends StatelessWidget {
+  const _BarisStatus({
+    required this.label,
+    required this.jumlah,
+    required this.total,
+    required this.warna,
+  });
+
+  final String label;
+  final int jumlah;
+  final int total;
+  final Color warna;
+
+  @override
+  Widget build(BuildContext context) {
+    final porsi = total == 0 ? 0.0 : jumlah / total;
+    return Row(
+      children: [
+        SizedBox(
+          width: 132,
+          child: Text(
+            label,
+            style: AppTextStyles.caption.copyWith(color: AppColors.ink500),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        Expanded(
+          child: Container(
+            height: 10,
+            decoration: BoxDecoration(
+              color: AppColors.cream100,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: porsi,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: warna,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        SizedBox(
+          width: 24,
+          child: Text(
+            '$jumlah',
+            textAlign: TextAlign.right,
+            style: AppTextStyles.label.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lima catatan terbaru lintas atlet. Mengetuk satu baris membuka detail
+/// atlet yang mencatatnya.
+class _Aktivitas extends StatelessWidget {
+  const _Aktivitas({required this.data});
+
+  final AdminData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final daftar = data.aktivitas;
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.xl,
+        AppSpacing.xl,
+        AppSpacing.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.timeline,
+                size: 20,
+                color: AppColors.burgundy700,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(AppStrings.adminAktivitasJudul, style: AppTextStyles.h3),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (daftar.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: Text(
+                AppStrings.adminBelumAdaAktivitas,
+                style: AppTextStyles.caption.copyWith(color: AppColors.ink500),
+              ),
+            )
+          else
+            for (var i = 0; i < daftar.length; i++) ...[
+              if (i > 0) const Divider(height: 1, color: AppColors.border),
+              _BarisAktivitas(aktivitas: daftar[i]),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BarisAktivitas extends StatelessWidget {
+  const _BarisAktivitas({required this.aktivitas});
+
+  final Aktivitas aktivitas;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => context.push(
+        AppRoutes.adminAtletDetailPath(aktivitas.uid),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    aktivitas.namaAtlet,
+                    style: AppTextStyles.h3,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    AppDate.panjang(aktivitas.tanggal),
+                    style:
+                        AppTextStyles.caption.copyWith(color: AppColors.ink500),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Text(
+              '${Angka.kg(aktivitas.berat)} ${AppStrings.satuanKg}',
+              style: AppTextStyles.label.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.burgundy700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

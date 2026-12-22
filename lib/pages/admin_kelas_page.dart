@@ -15,6 +15,8 @@ import '../core/widgets/app_snackbar.dart';
 import '../core/widgets/app_text_field.dart';
 import '../core/widgets/empty_state.dart';
 import '../core/widgets/gagal_muat.dart';
+import '../features/admin/models/admin_data.dart';
+import '../features/admin/presentation/admin_providers.dart';
 import '../features/kelas_berat/models/kelas_berat.dart';
 import '../features/kelas_berat/presentation/kelas_berat_providers.dart';
 
@@ -30,6 +32,7 @@ class AdminKelasPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final kelas = ref.watch(kelasBeratProvider);
+    final adminData = ref.watch(adminDataProvider).asData?.value;
     final lebar = MediaQuery.sizeOf(context).width;
     final padding = lebar >= AppBreakpoints.mobile
         ? AppSpacing.pageWeb
@@ -72,12 +75,22 @@ class AdminKelasPage extends ConsumerWidget {
               ),
               data: (isi) => isi.isEmpty
                   ? _Kosong(
-                      onTambah: () =>
-                          _bukaDialog(context, ref, urutanBaru: urutanBaru),
+                      onTambah: () => _bukaDialog(
+                        context,
+                        ref,
+                        urutanBaru: urutanBaru,
+                        namaLain: _namaLain(isi),
+                      ),
                     )
                   : _Daftar(
                       daftar: isi,
-                      onUbah: (k) => _bukaDialog(context, ref, awal: k),
+                      pemakai: _hitungPemakai(adminData, isi),
+                      onUbah: (k) => _bukaDialog(
+                        context,
+                        ref,
+                        awal: k,
+                        namaLain: _namaLain(isi, kecualiId: k.id),
+                      ),
                       onHapus: (k) => _konfirmasiHapus(context, ref, k),
                     ),
             ),
@@ -87,15 +100,42 @@ class AdminKelasPage extends ConsumerWidget {
     );
   }
 
+  /// Jumlah atlet yang batas beratnya sama dengan batas kelas ini.
+  ///
+  /// Dicocokkan lewat angka, bukan rujukan: kelas menyalin nilainya ke target
+  /// atlet, jadi inilah satu-satunya cara yang jujur menghitungnya.
+  Map<String, int> _hitungPemakai(AdminData? data, List<KelasBerat> kelas) {
+    if (data == null) return const {};
+    final hasil = <String, int>{};
+    for (final k in kelas) {
+      hasil[k.id] = data.atlet
+          .where((a) => a.batasBerat != null && (a.batasBerat! - k.batasKg).abs() < 0.001)
+          .length;
+    }
+    return hasil;
+  }
+
+  List<String> _namaLain(List<KelasBerat> kelas, {String? kecualiId}) {
+    return kelas
+        .where((k) => k.id != kecualiId)
+        .map((k) => k.nama.trim().toLowerCase())
+        .toList();
+  }
+
   Future<void> _bukaDialog(
     BuildContext context,
     WidgetRef ref, {
     KelasBerat? awal,
     int urutanBaru = 0,
+    List<String> namaLain = const [],
   }) async {
     final hasil = await showDialog<KelasBerat>(
       context: context,
-      builder: (_) => _DialogKelas(awal: awal, urutan: urutanBaru),
+      builder: (_) => _DialogKelas(
+        awal: awal,
+        urutan: urutanBaru,
+        namaLain: namaLain,
+      ),
     );
     if (hasil == null || !context.mounted) return;
 
@@ -181,11 +221,13 @@ class _Kosong extends StatelessWidget {
 class _Daftar extends StatelessWidget {
   const _Daftar({
     required this.daftar,
+    required this.pemakai,
     required this.onUbah,
     required this.onHapus,
   });
 
   final List<KelasBerat> daftar;
+  final Map<String, int> pemakai;
   final void Function(KelasBerat) onUbah;
   final void Function(KelasBerat) onHapus;
 
@@ -207,6 +249,7 @@ class _Daftar extends StatelessWidget {
                 if (i > 0) const Divider(height: 1, color: AppColors.border),
                 _Baris(
                   kelas: daftar[i],
+                  jumlahPemakai: pemakai[daftar[i].id] ?? 0,
                   onUbah: () => onUbah(daftar[i]),
                   onHapus: () => onHapus(daftar[i]),
                 ),
@@ -222,11 +265,13 @@ class _Daftar extends StatelessWidget {
 class _Baris extends StatelessWidget {
   const _Baris({
     required this.kelas,
+    required this.jumlahPemakai,
     required this.onUbah,
     required this.onHapus,
   });
 
   final KelasBerat kelas;
+  final int jumlahPemakai;
   final VoidCallback onUbah;
   final VoidCallback onHapus;
 
@@ -267,9 +312,12 @@ class _Baris extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Batas ${Angka.kg(kelas.batasKg)} kg',
+                  'Batas ${Angka.kg(kelas.batasKg)} kg · '
+                  '${jumlahPemakai == 0 ? AppStrings.adminKelasBelumDipakai : AppStrings.adminKelasDipakai(jumlahPemakai)}',
                   style:
                       AppTextStyles.caption.copyWith(color: AppColors.ink500),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -293,10 +341,17 @@ class _Baris extends StatelessWidget {
 /// Dialog tambah/ubah. Mengembalikan [KelasBerat] lewat `Navigator.pop`,
 /// atau null bila dibatalkan.
 class _DialogKelas extends StatefulWidget {
-  const _DialogKelas({this.awal, required this.urutan});
+  const _DialogKelas({
+    this.awal,
+    required this.urutan,
+    this.namaLain = const [],
+  });
 
   final KelasBerat? awal;
   final int urutan;
+
+  /// Nama kelas lain (huruf kecil), untuk menolak nama ganda.
+  final List<String> namaLain;
 
   @override
   State<_DialogKelas> createState() => _DialogKelasState();
@@ -321,6 +376,16 @@ class _DialogKelasState extends State<_DialogKelas> {
     _nama.dispose();
     _batas.dispose();
     super.dispose();
+  }
+
+  String? _validasiNama(String? nilai) {
+    final dasar = Validators.namaKelas(nilai);
+    if (dasar != null) return dasar;
+    final bersih = (nilai ?? '').trim().toLowerCase();
+    if (widget.namaLain.contains(bersih)) {
+      return AppStrings.validasiNamaKelasGanda;
+    }
+    return null;
   }
 
   void _simpan() {
@@ -363,7 +428,7 @@ class _DialogKelasState extends State<_DialogKelas> {
                 hint: AppStrings.hintNamaKelas,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
-                validator: Validators.namaKelas,
+                validator: _validasiNama,
               ),
               const SizedBox(height: AppSpacing.lg),
               AppTextField(

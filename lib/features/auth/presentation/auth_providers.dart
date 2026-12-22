@@ -23,21 +23,3 @@ final authStateProvider = StreamProvider<User?>((ref) {
 final currentUidProvider = Provider<String?>((ref) {
   return ref.watch(authStateProvider).asData?.value?.uid;
 });
-
-/// Nama tampilan pengguna, dengan cadangan bila kosong.
-final currentUserNameProvider = Provider<String>((ref) {
-  final user = ref.watch(authStateProvider).asData?.value;
-  final name = user?.displayName?.trim();
-  if (name != null && name.isNotEmpty) return name;
-  final email = user?.email;
-  if (email != null && email.contains('@')) {
-    return email.split('@').first;
-  }
-  return 'Fighter';
-});
-
-/// Inisial untuk avatar.
-final currentUserInitialProvider = Provider<String>((ref) {
-  final name = ref.watch(currentUserNameProvider);
-  return name.isEmpty ? 'F' : name.substring(0, 1).toUpperCase();
-});

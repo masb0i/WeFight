@@ -80,11 +80,22 @@ field ini dibaca sebagai `atlet` — tidak perlu migrasi data.
 | Peran | Antarmuka | Yang bisa dilakukan |
 |---|---|---|
 | **Atlet** (`atlet`) | Menu Dashboard · Riwayat · Profil | Mencatat berat, mengatur target timbang, melihat tren dan riwayatnya sendiri |
-| **Pengelola** (`admin`) | Menu Ringkasan · Atlet · Kelas, dibuka dari Profil → Panel Pengelola | Melihat ringkasan seluruh atlet (4 KPI), daftar atlet beserta berat terakhir, selisih ke batas, dan sisa hari; mengelola **kelas berat** |
+| **Pengelola** (`admin`) | Menu Ringkasan · Atlet · Kelas · Profil — langsung terbuka setelah masuk, atau lewat Profil → Panel Pengelola | Ringkasan (4 KPI, sebaran status, perlu perhatian, aktivitas terbaru) · Data Atlet (cari, saring, detail read-only dengan grafik) · Kelas Berat (CRUD) · Profil (ubah nama, keluar) |
 
 Pengelola **hanya membaca** data atlet. Menulis catatan atau target tetap milik
 atlet masing-masing — dasbor pengelola adalah laporan, bukan alat pengawasan
 yang bisa mengubah data orang.
+
+Setelah masuk, **pengelola langsung mendarat di panel** — bukan di Dashboard atlet
+yang kosong. Atlet tetap mendarat di Dashboard. Penentunya ada di `BerandaGate`
+(`lib/app/beranda_gate.dart`), bukan di `redirect` router, karena peran baru
+diketahui setelah dokumen `users/{uid}` dibaca.
+
+### Detail atlet
+
+Dari Data Atlet, mengetuk satu baris membuka `/admin/atlet/{uid}`: identitas,
+target, grafik tren berat, dan riwayat catatan — semuanya **read-only**.
+Pengelola tidak punya tombol ubah atau hapus di sana.
 
 ### Kelas berat
 
@@ -169,6 +180,10 @@ Panel pengelola — ringkasan dan daftar atlet:
 ![Data atlet versi web](docs/screenshots/20_admin_atlet_web.png)
 
 ![Kelas berat versi web](docs/screenshots/21_admin_kelas_web.png)
+
+![Detail atlet versi web](docs/screenshots/22_admin_atlet_detail_web.png)
+
+![Profil pengelola versi web](docs/screenshots/23_profil_pengelola_web.png)
 
 | Lebar | Navigasi | Dashboard | Aksi "Catat Berat" |
 |---|---|---|---|

@@ -57,6 +57,12 @@ const List<NavDestination> adminDestinations = [
     label: AppStrings.navKelas,
     route: AppRoutes.adminKelas,
   ),
+  (
+    icon: Icons.person_outline,
+    activeIcon: Icons.person,
+    label: AppStrings.navProfil,
+    route: AppRoutes.profil,
+  ),
 ];
 
 /// Warna teks menu saat aktif/tidak aktif.

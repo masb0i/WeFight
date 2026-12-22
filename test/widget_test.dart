@@ -88,9 +88,13 @@ class FakeAuthRepository implements AuthRepository {
 /// pendaftaran berhasil, jadi provider ini wajib di-override di test.
 class FakeUserRepository implements UserRepository {
   final disimpan = <UserProfile>[];
+  final namaDiubah = <String>[];
 
   @override
   Future<void> simpanProfil(UserProfile profil) async => disimpan.add(profil);
+
+  @override
+  Future<void> ubahNama(String uid, String nama) async => namaDiubah.add(nama);
 
   @override
   Future<UserProfile?> ambil(String uid) async => disimpan.isEmpty
@@ -219,6 +223,8 @@ Future<GoRouter> pumpApp(
   UserProfile? profil,
   AdminData? adminData,
   List<KelasBerat>? kelas,
+  List<WeightLog>? logsAtlet,
+  FakeUserRepository? userRepo,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -233,7 +239,7 @@ Future<GoRouter> pumpApp(
         authStateProvider.overrideWith(
           (ref) => auth?.authStateChanges ?? Stream<User?>.value(null),
         ),
-        userRepositoryProvider.overrideWithValue(FakeUserRepository()),
+        userRepositoryProvider.overrideWithValue(userRepo ?? FakeUserRepository()),
         // Target: tanpa override, provider akan memanggil FirebaseFirestore.
         currentUidProvider.overrideWithValue('uid-uji'),
         targetProvider.overrideWith(
@@ -263,6 +269,12 @@ Future<GoRouter> pumpApp(
         // Kelas berat (D29). Tanpa override, provider ini memanggil Firestore.
         kelasBeratProvider.overrideWith(
           (ref) => Stream<List<KelasBerat>>.value(kelas ?? const <KelasBerat>[]),
+        ),
+        // Detail atlet membaca catatan milik atlet lain lewat provider family.
+        weightLogsProviderFor.overrideWith(
+          (ref, uid) => Stream<List<WeightLog>>.value(
+            logsAtlet ?? const <WeightLog>[],
+          ),
         ),
       ],
       child: MaterialApp.router(
@@ -1642,6 +1654,24 @@ void main() {
       expect(satu.catatanMasalah, isNotNull);
     });
 
+    test('catatan milik uid tanpa profil tidak dihitung', () {
+      final hariIni = DateTime(2026, 12, 14);
+      final data = AdminData.dari(
+        pengguna: const [atlet],
+        target: const {},
+        catatanPerUid: {
+          'uid-atlet': [WeightLog(tanggal: hariIni, berat: 70)],
+          'uid-yatim': [WeightLog(tanggal: hariIni, berat: 99)],
+        },
+        hariIni: hariIni,
+      );
+      // Dokumen yatim (sisa uji manual) tidak ikut dihitung dan tidak muncul
+      // sebagai "Atlet" tanpa nama.
+      expect(data.catatanTujuhHari, 1);
+      expect(data.aktivitas, hasLength(1));
+      expect(data.aktivitas.single.uid, 'uid-atlet');
+    });
+
     test('atlet tanpa target muncul di perlu perhatian', () {
       final data = AdminData.dari(
         pengguna: const [atlet],
@@ -1754,7 +1784,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Flyweight'), findsOneWidget);
-      expect(find.text('Batas 51 kg'), findsOneWidget);
+      expect(find.textContaining('Batas 51 kg'), findsOneWidget);
       expect(find.text('Bantamweight'), findsOneWidget);
     });
 
@@ -1836,6 +1866,159 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(isiKolom(), ['71', '5 Januari 2027']);
+    });
+
+    testWidgets('beranda pengelola dialihkan ke /admin', (tester) async {
+      const pengelola = UserProfile(
+        uid: 'uid-admin',
+        nama: 'Pelatih Demo',
+        email: 'admin@wefight.test',
+        peran: Peran.admin,
+      );
+      final data = AdminData.dari(
+        pengguna: const [
+          UserProfile(uid: 'a', nama: 'Fighter Demo', email: 'fighter@wefight.test'),
+        ],
+        target: const {},
+        catatanPerUid: const {},
+        hariIni: AppDate.hariIni(),
+      );
+      final router = await pumpApp(
+        tester,
+        profil: pengelola,
+        adminData: data,
+      );
+      router.go(AppRoutes.dashboard);
+      await tester.pumpAndSettle();
+
+      // Bukan Dashboard atlet — yang muncul dasbor pengelola.
+      expect(find.text(AppStrings.adminRingkasanSubjudul), findsOneWidget);
+    });
+
+    testWidgets('beranda atlet tetap Dashboard', (tester) async {
+      final router = await pumpApp(tester);
+      router.go(AppRoutes.dashboard);
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.adminRingkasanSubjudul), findsNothing);
+    });
+
+    testWidgets('profil pengelola punya menu panel dan tombol keluar',
+        (tester) async {
+      const pengelola = UserProfile(
+        uid: 'uid-admin',
+        nama: 'Pelatih Demo',
+        email: 'admin@wefight.test',
+        peran: Peran.admin,
+      );
+      final router = await pumpApp(tester, profil: pengelola);
+      router.go(AppRoutes.profil);
+      await tester.pumpAndSettle();
+
+      // Menu atlet tidak ditawarkan, menu panel ada.
+      expect(find.text(AppStrings.pengaturanTarget), findsNothing);
+      expect(find.text(AppStrings.panelPengelola), findsOneWidget);
+      expect(find.text(AppStrings.keluar), findsOneWidget);
+      // Navigasi panel memuat Kelas.
+      expect(find.text(AppStrings.navKelas), findsWidgets);
+    });
+
+    testWidgets('ubah nama menyimpan lewat repository', (tester) async {
+      final repo = FakeUserRepository();
+      final router = await pumpApp(tester, userRepo: repo);
+      router.go(AppRoutes.profil);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(AppStrings.ubahNama));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField).first, 'Nama Baru');
+      await tester.tap(find.widgetWithText(FilledButton, AppStrings.simpan));
+      await tester.pumpAndSettle();
+
+      expect(repo.namaDiubah, ['Nama Baru']);
+    });
+
+    testWidgets('data atlet bisa dicari dan disaring', (tester) async {
+      const pengelola = UserProfile(
+        uid: 'uid-admin',
+        nama: 'Pelatih Demo',
+        email: 'admin@wefight.test',
+        peran: Peran.admin,
+      );
+      final data = AdminData.dari(
+        pengguna: const [
+          UserProfile(uid: 'a', nama: 'Fighter Demo', email: 'fighter@wefight.test'),
+          UserProfile(uid: 'b', nama: 'Rival Demo', email: 'rival@wefight.test'),
+        ],
+        target: {
+          'a': (batas: 71.0, tanggal: AppDate.hariIni().add(const Duration(days: 14))),
+        },
+        catatanPerUid: {
+          'a': [WeightLog(tanggal: AppDate.hariIni(), berat: 73.6)],
+        },
+        hariIni: AppDate.hariIni(),
+      );
+      final router = await pumpApp(
+        tester,
+        profil: pengelola,
+        adminData: data,
+      );
+      router.go(AppRoutes.adminAtlet);
+      await tester.pumpAndSettle();
+
+      // Cari nama.
+      await tester.enterText(find.byType(TextField).first, 'rival');
+      await tester.pumpAndSettle();
+      expect(find.text('Rival Demo'), findsOneWidget);
+      expect(find.text('Fighter Demo'), findsNothing);
+
+      // Hapus pencarian, lalu saring "Belum ada target".
+      await tester.enterText(find.byType(TextField).first, '');
+      await tester.tap(find.text(AppStrings.adminFilterBelumTarget));
+      await tester.pumpAndSettle();
+      expect(find.text('Rival Demo'), findsOneWidget);
+      expect(find.text('Fighter Demo'), findsNothing);
+    });
+
+    testWidgets('mengetuk atlet membuka detail read-only', (tester) async {
+      const pengelola = UserProfile(
+        uid: 'uid-admin',
+        nama: 'Pelatih Demo',
+        email: 'admin@wefight.test',
+        peran: Peran.admin,
+      );
+      final data = AdminData.dari(
+        pengguna: const [
+          UserProfile(uid: 'a', nama: 'Fighter Demo', email: 'fighter@wefight.test'),
+        ],
+        target: {
+          'a': (batas: 71.0, tanggal: AppDate.hariIni().add(const Duration(days: 14))),
+        },
+        catatanPerUid: {
+          'a': [WeightLog(tanggal: AppDate.hariIni(), berat: 73.6)],
+        },
+        hariIni: AppDate.hariIni(),
+      );
+      final router = await pumpApp(
+        tester,
+        profil: pengelola,
+        adminData: data,
+        logsAtlet: [
+          WeightLog(tanggal: AppDate.hariIni(), berat: 73.6, catatan: 'Timbang pagi'),
+        ],
+      );
+      router.go(AppRoutes.adminAtlet);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Fighter Demo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.adminDetailJudul), findsOneWidget);
+      expect(find.text(AppStrings.adminRiwayatCatatan), findsOneWidget);
+      expect(find.text('Timbang pagi'), findsOneWidget);
+      // Tidak ada tombol hapus di halaman detail pengelola.
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
     });
 
     testWidgets('tanpa kelas berat, halaman Target tidak berubah',

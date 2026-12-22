@@ -14,7 +14,7 @@ import '../core/widgets/app_top_bar.dart';
 import '../core/widgets/empty_state.dart';
 import '../core/widgets/gagal_muat.dart';
 import '../core/widgets/primary_button.dart';
-import '../features/auth/presentation/auth_providers.dart';
+import '../features/profile/presentation/profile_providers.dart';
 import '../features/dashboard/presentation/widgets/hero_weight_card.dart';
 import '../features/dashboard/presentation/widgets/peach_info_card.dart';
 import '../features/dashboard/presentation/widgets/tren_chart.dart';
@@ -45,8 +45,8 @@ class DashboardPage extends ConsumerWidget {
     final targetAsync = ref.watch(targetProvider);
     final logsAsync = ref.watch(weightLogsProvider);
 
-    final name = ref.watch(currentUserNameProvider);
-    final initial = ref.watch(currentUserInitialProvider);
+    final name = ref.watch(namaPenggunaProvider);
+    final initial = ref.watch(inisialPenggunaProvider);
 
     final target = targetAsync.asData?.value ?? const Target();
     final logs = logsAsync.asData?.value ?? const [];

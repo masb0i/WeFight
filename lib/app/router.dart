@@ -11,12 +11,13 @@ import '../core/constants/app_strings.dart';
 import '../core/constants/app_text_styles.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/profile/presentation/widgets/admin_gate.dart';
+import 'beranda_gate.dart';
 import '../pages/admin_atlet_page.dart';
+import '../pages/admin_atlet_detail_page.dart';
 import '../pages/admin_kelas_page.dart';
 import '../pages/admin_ringkasan_page.dart';
 import '../pages/login_page.dart';
 import '../pages/daftar_page.dart';
-import '../pages/dashboard_page.dart';
 import '../pages/profil_page.dart';
 import '../pages/splash_page.dart';
 import '../pages/target_timbang_page.dart';
@@ -52,7 +53,9 @@ GoRouter buildAppRouter({AuthRepository? auth}) {
       GoRoute(
         path: AppRoutes.dashboard,
         name: 'dashboard',
-        builder: (context, state) => const DashboardPage(),
+        // Beranda menurut peran: atlet tetap ke Dashboard, pengelola dialihkan
+        // ke /admin (D30).
+        builder: (context, state) => const BerandaGate(),
       ),
       GoRoute(
         path: AppRoutes.target,
@@ -95,6 +98,13 @@ GoRouter buildAppRouter({AuthRepository? auth}) {
         name: 'adminAtlet',
         builder: (context, state) => const AdminGate(
           child: AdminAtletPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.adminAtletDetail,
+        name: 'adminAtletDetail',
+        builder: (context, state) => AdminGate(
+          child: AdminAtletDetailPage(uid: state.pathParameters['uid'] ?? ''),
         ),
       ),
       GoRoute(

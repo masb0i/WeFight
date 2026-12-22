@@ -32,6 +32,27 @@ import 'package:wefight/features/weight_log/data/weight_log_repository.dart';
 import 'package:wefight/features/weight_log/models/weight_log.dart';
 import 'package:wefight/features/weight_log/presentation/weight_log_providers.dart';
 
+/// Catatan contoh untuk halaman detail atlet.
+final _logsAtletContoh = <WeightLog>[
+  WeightLog(
+    id: 'a1',
+    tanggal: AppDate.hariIni().subtract(const Duration(days: 3)),
+    berat: 73.6,
+    catatan: 'Timbang pagi',
+  ),
+  WeightLog(
+    id: 'a2',
+    tanggal: AppDate.hariIni().subtract(const Duration(days: 7)),
+    berat: 74.3,
+  ),
+  WeightLog(
+    id: 'a3',
+    tanggal: AppDate.hariIni().subtract(const Duration(days: 14)),
+    berat: 75.1,
+    catatan: 'Latihan pagi',
+  ),
+];
+
 /// Kelas berat contoh untuk tangkapan layar (D29).
 const _kelasContoh = <KelasBerat>[
   KelasBerat(id: 'k1', nama: 'Flyweight', batasKg: 51, urutan: 0),
@@ -243,6 +264,10 @@ Future<void> _shoot(
         kelasBeratProvider.overrideWith(
           (ref) => Stream<List<KelasBerat>>.value(kelas ?? _kelasContoh),
         ),
+        // Halaman detail atlet membaca catatan milik atlet lain.
+        weightLogsProviderFor.overrideWith(
+          (ref, uid) => Stream<List<WeightLog>>.value(_logsAtletContoh),
+        ),
       ],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
@@ -424,6 +449,20 @@ void main() {
       size: const Size(1440, 900),
       route: AppRoutes.adminKelas,
       file: '21_admin_kelas_web.png',
+      profil: _profilAdmin,
+    );
+    await _shoot(
+      tester,
+      size: const Size(1440, 900),
+      route: AppRoutes.adminAtletDetailPath('uid-demo'),
+      file: '22_admin_atlet_detail_web.png',
+      profil: _profilAdmin,
+    );
+    await _shoot(
+      tester,
+      size: const Size(1440, 900),
+      route: AppRoutes.profil,
+      file: '23_profil_pengelola_web.png',
       profil: _profilAdmin,
     );
   });
