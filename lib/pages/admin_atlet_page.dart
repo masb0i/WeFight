@@ -108,71 +108,79 @@ class _Baris extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lebar = MediaQuery.sizeOf(context).width;
-    final lapang = lebar >= 700;
+    // Lebar yang menentukan adalah lebar DI DALAM kartu, bukan lebar jendela:
+    // di 768 px sidebar sudah memakan 88 px sehingga baris penuh tidak muat
+    // walaupun jendelanya terlihat lebar. Diukur dulu, baru dipilih susunan.
+    return LayoutBuilder(
+      builder: (context, batas) {
+        final lapang = batas.maxWidth >= 800;
+        return Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xl,
+            vertical: AppSpacing.md,
+          ),
+          child: _isi(lapang),
+        );
+      },
+    );
+  }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xl,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 19,
-            backgroundColor: AppColors.peach200.withValues(alpha: 0.7),
-            child: Text(
-              _inisial(atlet.profil.nama),
-              style: AppTextStyles.label.copyWith(color: AppColors.burgundy700),
-            ),
+  Widget _isi(bool lapang) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        CircleAvatar(
+          radius: 19,
+          backgroundColor: AppColors.peach200.withValues(alpha: 0.7),
+          child: Text(
+            _inisial(atlet.profil.nama),
+            style: AppTextStyles.label.copyWith(color: AppColors.burgundy700),
           ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                atlet.profil.nama,
+                style: AppTextStyles.h3,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                atlet.profil.email,
+                style: AppTextStyles.caption.copyWith(color: AppColors.ink500),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+        if (lapang) ...[
           const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  atlet.profil.nama,
-                  style: AppTextStyles.h3,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  atlet.profil.email,
-                  style:
-                      AppTextStyles.caption.copyWith(color: AppColors.ink500),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
+          _Angka(
+            label: AppStrings.adminBeratTerakhir,
+            nilai: atlet.beratTerakhir == null
+                ? '—'
+                : '${Angka.kg(atlet.beratTerakhir!)} kg',
           ),
-          if (lapang) ...[
-            const SizedBox(width: AppSpacing.md),
-            _Angka(
-              label: AppStrings.adminBeratTerakhir,
-              nilai: atlet.beratTerakhir == null
-                  ? '—'
-                  : '${Angka.kg(atlet.beratTerakhir!)} kg',
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            _Angka(
-              label: AppStrings.adminSelisih,
-              nilai: _selisihRingkas(atlet.selisih),
-            ),
-            const SizedBox(width: AppSpacing.lg),
-            _Angka(
-              label: AppStrings.adminSisaHari,
-              nilai: atlet.sisaHari == null ? '—' : '${atlet.sisaHari} hari',
-            ),
-            const SizedBox(width: AppSpacing.lg),
-          ] else
-            const SizedBox(width: AppSpacing.sm),
-          _Status(atlet: atlet, ringkas: !lapang),
-        ],
-      ),
+          const SizedBox(width: AppSpacing.lg),
+          _Angka(
+            label: AppStrings.adminSelisih,
+            nilai: _selisihRingkas(atlet.selisih),
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          _Angka(
+            label: AppStrings.adminSisaHari,
+            nilai: atlet.sisaHari == null ? '—' : '${atlet.sisaHari} hari',
+          ),
+          const SizedBox(width: AppSpacing.lg),
+        ] else
+          const SizedBox(width: AppSpacing.sm),
+        _Status(atlet: atlet, ringkas: !lapang),
+      ],
     );
   }
 }
@@ -187,7 +195,7 @@ class _Angka extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 124,
+      width: 112,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -251,7 +259,7 @@ class _Status extends StatelessWidget {
     }
 
     return Container(
-      width: 176,
+      width: 164,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: warna.withValues(alpha: 0.10),

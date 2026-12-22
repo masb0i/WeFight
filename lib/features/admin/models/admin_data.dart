@@ -10,6 +10,7 @@ import '../../weight_log/models/weight_log.dart';
 class AtletRingkas {
   const AtletRingkas({
     required this.profil,
+    required this.acuan,
     required this.jumlahCatatan,
     this.beratTerakhir,
     this.tanggalTerakhir,
@@ -18,6 +19,14 @@ class AtletRingkas {
   });
 
   final UserProfile profil;
+
+  /// Tanggal acuan untuk hitung mundur dan "berapa hari sejak mencatat".
+  ///
+  /// Diberikan, bukan diambil dari `DateTime.now()` di dalam: dengan begitu
+  /// seluruh ringkasan dihitung terhadap hari yang sama (satu kali baca jam)
+  /// dan hasilnya bisa diuji tanpa bergantung kapan test dijalankan.
+  final DateTime acuan;
+
   final int jumlahCatatan;
 
   final double? beratTerakhir;
@@ -43,15 +52,14 @@ class AtletRingkas {
   int? get sisaHari {
     final tanggal = tanggalTimbang;
     if (tanggal == null) return null;
-    return WeightMath.hitungSisaHari(tanggal);
+    return WeightMath.hitungSisaHari(tanggal, hariIni: acuan);
   }
 
   /// Berapa hari sejak catatan terakhir. Null bila belum pernah mencatat.
   int? get hariSejakCatatan {
     final tanggal = tanggalTerakhir;
     if (tanggal == null) return null;
-    final selisih = -WeightMath.hitungSisaHari(tanggal);
-    return selisih;
+    return WeightMath.hitungSisaHari(tanggal, hariIni: acuan).abs();
   }
 
   /// Alasan atlet ini muncul di daftar "perlu perhatian".
@@ -158,6 +166,7 @@ class AdminData {
       atlet.add(
         AtletRingkas(
           profil: profil,
+          acuan: hariIni,
           jumlahCatatan: miliknya.length,
           beratTerakhir: terbaru?.berat,
           tanggalTerakhir: terbaru?.tanggal,

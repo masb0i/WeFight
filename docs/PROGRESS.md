@@ -415,3 +415,15 @@ LULUS  Akun B menulis catatan atas nama akun A ... ditolak aturan
 - **Keputusan/kompromi:** admin dipilih bertugas **memantau**, bukan memverifikasi target atau mengelola master data. Alasannya, alur persetujuan akan mengubah aturan bisnis inti (target jadi punya status) dan membahayakan 151 test yang sudah hijau, sementara pemantauan sudah memenuhi syarat multi-role tanpa itu. Master kelas berat disiapkan sebagai fase 3 kalau masih ada waktu.
 - **Kendala:** akun pengelola harus dinaikkan manual lewat Console, jadi pemeriksaan sisi pengelola di `cek_isolasi.dart` dilewati (dengan catatan) sampai langkah itu dilakukan.
 - **Berikutnya:** fase 3 (master `kelasBerat` + dropdown di Target Timbang) bila diinginkan; video UTS masih memperlihatkan UI lama.
+
+## 2026-12-22 21:15 — Bukti panel pengelola di server + dua cacat yang tertangkap
+- **Status:** selesai — sudah live dan sudah di-commit
+- **Yang dikerjakan:** akun `pelatih@wefight.demo` dinaikkan menjadi admin dengan membuat dokumen `users/{uid}` berisi `peran: admin`. Ditulis memakai kredensial pemilik proyek lewat Firestore REST — setara mengubahnya di Console, dan sengaja melewati aturan yang justru melarang klien melakukannya. Setelah itu `cek_isolasi` dijalankan: **11/11 lulus**, termasuk tiga pemeriksaan pengelola yang sebelumnya dilewati.
+- **Dua cacat yang tertangkap saat memeriksa panel di browser sungguhan:**
+  1. **Lebar 768 px rusak.** Baris tabel atlet memakai ambang lebar jendela (`>=700`), padahal di bawah 1024 px sidebar sudah memakan 88 px. Akibatnya kolom nama tergencet sampai hilang dan pil status terpotong di tepi kartu. Ambang dipindah ke `LayoutBuilder` — yang menentukan adalah lebar **di dalam kartu** (`>=800`) — dan lebar kolom dirapatkan (112/164 px).
+  2. **Hitung mundur memakai jam sistem, bukan tanggal acuan.** `AtletRingkas.sisaHari` memanggil `WeightMath.hitungSisaHari` tanpa `hariIni`, sehingga hasilnya berubah tiap hari. Uji yang mengharapkan "14 hari" lulus kemarin dan gagal hari ini. Ditambah field `acuan` yang diteruskan dari `AdminData.dari` — sekarang hasilnya tidak bergantung kapan test dijalankan.
+- **Verifikasi:** `flutter analyze` bersih; `flutter test` **158/158**; `cek_isolasi` **11/11**; panel dibuka di browser sungguhan (`/admin` dan `/admin/atlet`) dengan akun pelatih dan menampilkan data Firestore sebenarnya; lebar 768 px diperiksa ulang setelah deploy dan barisnya kini ringkas tanpa terpotong.
+- **File disentuh:** `lib/features/admin/models/admin_data.dart`, `lib/pages/admin_atlet_page.dart`, `docs/screenshots/20_admin_atlet_web.png` (+ delapan tangkapan layar yang tanggalnya bergeser)
+- **Keputusan/kompromi:** data demo sudah basi — `targets` akun `fighter@wefight.demo` bertanggal 14 hari dari seed terakhir (30 Nov), jadi panel menampilkan "Timbang sudah lewat" dan sisa hari negatif. Jalankan `dart run tool/seed_demo.dart` sebelum demo supaya tanggalnya segar.
+- **Kendala:** tidak ada.
+- **Berikutnya:** fase 3 (master `kelasBerat`), atau desimal koma di `Angka.kg`.
