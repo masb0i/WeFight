@@ -12,6 +12,7 @@ import '../core/constants/app_text_styles.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/profile/presentation/widgets/admin_gate.dart';
 import '../pages/admin_atlet_page.dart';
+import '../pages/admin_kelas_page.dart';
 import '../pages/admin_ringkasan_page.dart';
 import '../pages/login_page.dart';
 import '../pages/daftar_page.dart';
@@ -94,6 +95,13 @@ GoRouter buildAppRouter({AuthRepository? auth}) {
         name: 'adminAtlet',
         builder: (context, state) => const AdminGate(
           child: AdminAtletPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.adminKelas,
+        name: 'adminKelas',
+        builder: (context, state) => const AdminGate(
+          child: AdminKelasPage(),
         ),
       ),
     ],

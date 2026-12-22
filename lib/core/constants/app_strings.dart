@@ -135,6 +135,33 @@ abstract final class AppStrings {
       'Halaman ini hanya untuk pengelola. Akun kamu berperan atlet.';
   static const adminKeDashboard = 'Ke Dashboard';
 
+  // Panel Pengelola — Kelas Berat (D29).
+  static const navKelas = 'Kelas';
+  static const adminKelasJudul = 'Kelas Berat';
+  static const adminKelasSubjudul =
+      'Daftar kelas berat yang bisa dipakai atlet sebagai isian cepat di halaman Target Timbang.';
+  static const adminKelasTambah = 'Tambah kelas';
+  static const ubahKelas = 'Ubah Kelas';
+  static const adminKelasKosongJudul = 'Belum ada kelas berat';
+  static const adminKelasKosongPesan =
+      'Tambahkan kelas berat supaya atlet bisa mengisi batas berat tanpa mengetik ulang.';
+  static const adminKelasHapusJudul = 'Hapus kelas ini?';
+  static const adminKelasHapusPesan =
+      'Atlet yang sudah memakai kelas ini tetap memakai batas berat yang tersimpan di targetnya.';
+  static const adminKelasTersimpan = 'Kelas berat tersimpan.';
+  static const adminKelasTerhapus = 'Kelas berat dihapus.';
+  static const adminKelasGagal = 'Gagal menyimpan kelas berat. Periksa koneksi lalu coba lagi.';
+  static const labelNamaKelas = 'Nama Kelas';
+  static const labelBatasKelas = 'Batas Berat (kg)';
+  static const hintNamaKelas = 'Contoh: Flyweight';
+  static const validasiNamaKelasKosong = 'Nama kelas wajib diisi.';
+  static const validasiNamaKelasPanjang = 'Nama kelas maksimal 30 huruf.';
+  static const validasiBatasKelasKosong = 'Batas berat wajib diisi.';
+  static const targetKelasLabel = 'Kelas Berat (opsional)';
+  static const targetKelasHelper =
+      'Pilih kelas untuk mengisi batas berat di bawah. Kolomnya tetap bisa diubah.';
+  static const targetKelasKosong = '— tanpa kelas —';
+
   // Splash.
   static const splashQuote = 'Latih diri, capai berat ideal.';
 

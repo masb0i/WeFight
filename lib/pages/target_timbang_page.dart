@@ -16,6 +16,7 @@ import '../core/widgets/app_snackbar.dart';
 import '../core/widgets/app_text_field.dart';
 import '../core/widgets/primary_button.dart';
 import '../features/auth/presentation/auth_providers.dart';
+import '../features/kelas_berat/presentation/widgets/pilih_kelas_field.dart';
 import '../features/target/models/target.dart';
 import '../features/target/presentation/target_providers.dart';
 
@@ -66,6 +67,14 @@ class _TargetTimbangPageState extends ConsumerState<TargetTimbangPage> {
 
   void _isiDari(Target target) {
     if (_sudahDiisi) return;
+
+    // Sebelum uid diketahui, `targetProvider` mengirim `Target.kosong` sebagai
+    // placeholder. Itu bukan jawaban final: kalau ditandai sudah diisi, target
+    // yang datang setelah login diabaikan, form tampak kosong, dan menekan
+    // Simpan justru MENGHAPUS target. Terjadi saat halaman dibuka langsung
+    // (refresh / tautan), karena saat itu uid belum terbaca.
+    if (ref.read(currentUidProvider) == null) return;
+
     _sudahDiisi = true;
 
     final batas = target.batasBerat;
@@ -183,6 +192,12 @@ class _TargetTimbangPageState extends ConsumerState<TargetTimbangPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // Isian cepat dari data acuan pengelola (D29). Tidak
+                        // menggambar apa pun selama kelas berat belum diisi.
+                        PilihKelasField(
+                          controller: _batas,
+                          enabled: !_loading,
+                        ),
                         AppTextField(
                           controller: _batas,
                           label: AppStrings.labelBatasBerat,

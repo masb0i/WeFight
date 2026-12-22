@@ -80,11 +80,28 @@ field ini dibaca sebagai `atlet` — tidak perlu migrasi data.
 | Peran | Antarmuka | Yang bisa dilakukan |
 |---|---|---|
 | **Atlet** (`atlet`) | Menu Dashboard · Riwayat · Profil | Mencatat berat, mengatur target timbang, melihat tren dan riwayatnya sendiri |
-| **Pengelola** (`admin`) | Menu Ringkasan · Atlet, dibuka dari Profil → Panel Pengelola | Melihat ringkasan seluruh atlet (4 KPI), daftar atlet beserta berat terakhir, selisih ke batas, dan sisa hari |
+| **Pengelola** (`admin`) | Menu Ringkasan · Atlet · Kelas, dibuka dari Profil → Panel Pengelola | Melihat ringkasan seluruh atlet (4 KPI), daftar atlet beserta berat terakhir, selisih ke batas, dan sisa hari; mengelola **kelas berat** |
 
 Pengelola **hanya membaca** data atlet. Menulis catatan atau target tetap milik
 atlet masing-masing — dasbor pengelola adalah laporan, bukan alat pengawasan
 yang bisa mengubah data orang.
+
+### Kelas berat
+
+Satu-satunya data yang boleh ditulis pengelola adalah **kelas berat**
+(`kelasBerat/{id}`: nama, batas kg, urutan). Fungsinya isian cepat: di halaman
+Target Timbang atlet memilih kelas, lalu kolom batas berat terisi otomatis —
+dan tetap bisa diubah manual.
+
+Nilainya **disalin** ke `targets/{uid}.batasBerat`, bukan dirujuk. Jadi
+mengubah atau menghapus kelas tidak diam-diam mengubah target atlet yang sudah
+menetapkannya.
+
+Isi kelas standar (9 kelas, Flyweight–Heavyweight) dengan:
+
+```bash
+dart run tool/seed_kelas.dart    # menulis sebagai pelatih@wefight.demo (harus admin)
+```
 
 ### Mengaktifkan akun pengelola
 
@@ -150,6 +167,8 @@ Panel pengelola — ringkasan dan daftar atlet:
 ![Panel pengelola versi web](docs/screenshots/19_admin_ringkasan_web.png)
 
 ![Data atlet versi web](docs/screenshots/20_admin_atlet_web.png)
+
+![Kelas berat versi web](docs/screenshots/21_admin_kelas_web.png)
 
 | Lebar | Navigasi | Dashboard | Aksi "Catat Berat" |
 |---|---|---|---|
@@ -315,14 +334,14 @@ firebase deploy --only firestore:rules
 Isolasi antar akun diuji otomatis, bukan hanya diperiksa manual:
 
 ```bash
-dart run tool/cek_isolasi.dart    # 8 pemeriksaan + 3 opsional untuk pengelola
+dart run tool/cek_isolasi.dart    # 10 pemeriksaan + 4 opsional untuk pengelola
 ```
 
 Yang diuji skrip itu: akun B ditolak membaca catatan dan profil akun A, ditolak
 menulis atas nama akun A, dan **ditolak menaikkan perannya sendiri menjadi
-`admin`**. Tiga pemeriksaan sisi pengelola (baca catatan atlet, baca profil atlet, dan
-**tidak boleh menulis** catatan atlet) berjalan otomatis begitu akun
-`pelatih@wefight.demo` sudah dinaikkan lewat Console; sebelum itu dilewati
+`admin`**. Empat pemeriksaan sisi pengelola (baca catatan atlet, baca profil atlet, menulis
+kelas berat, dan **tidak boleh menulis** catatan atlet) berjalan otomatis begitu
+akun `pelatih@wefight.demo` sudah dinaikkan lewat Console; sebelum itu dilewati
 dengan catatan. Akun pengelola sengaja akun ketiga, bukan akun pembanding —
 kalau akun pembanding yang dinaikkan, uji isolasinya sendiri jadi tidak berlaku.
 

@@ -69,6 +69,13 @@ service cloud.firestore {
       allow write: if sudahMasuk() && request.auth.uid == uid;
     }
 
+    // Kelas berat (D29): data acuan yang diisi pengelola, dibaca semua
+    // pengguna yang masuk. Atlet tidak boleh menulisnya.
+    match /kelasBerat/{idKelas} {
+      allow read: if sudahMasuk();
+      allow write: if adalahAdmin();
+    }
+
     // Catatan berat: document id auto, uid adalah field.
     // Query wajib menyaring uid (lihat weight_log_repository.dart); pengelola
     // boleh membaca seluruh koleksi untuk dasbornya.

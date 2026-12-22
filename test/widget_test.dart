@@ -13,10 +13,13 @@ import 'package:wefight/core/constants/app_colors.dart';
 import 'package:wefight/core/constants/app_routes.dart';
 import 'package:wefight/core/constants/app_strings.dart';
 import 'package:wefight/core/utils/date_format.dart';
+import 'package:wefight/core/utils/validators.dart';
 import 'package:wefight/features/admin/models/admin_data.dart';
 import 'package:wefight/features/admin/presentation/admin_providers.dart';
 import 'package:wefight/features/auth/data/auth_repository.dart';
 import 'package:wefight/features/auth/presentation/auth_providers.dart';
+import 'package:wefight/features/kelas_berat/models/kelas_berat.dart';
+import 'package:wefight/features/kelas_berat/presentation/kelas_berat_providers.dart';
 import 'package:wefight/features/profile/data/user_repository.dart';
 import 'package:wefight/features/profile/models/user_profile.dart';
 import 'package:wefight/features/profile/presentation/profile_providers.dart';
@@ -215,6 +218,7 @@ Future<GoRouter> pumpApp(
   FakeWeightLogRepository? logRepo,
   UserProfile? profil,
   AdminData? adminData,
+  List<KelasBerat>? kelas,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -256,6 +260,10 @@ Future<GoRouter> pumpApp(
         // Dasbor pengelola membaca tiga koleksi; di uji cukup data jadi.
         if (adminData != null)
           adminDataProvider.overrideWith((ref) async => adminData),
+        // Kelas berat (D29). Tanpa override, provider ini memanggil Firestore.
+        kelasBeratProvider.overrideWith(
+          (ref) => Stream<List<KelasBerat>>.value(kelas ?? const <KelasBerat>[]),
+        ),
       ],
       child: MaterialApp.router(
         theme: buildAppTheme(),
@@ -1699,6 +1707,145 @@ void main() {
       router.go(AppRoutes.profil);
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.panelPengelola), findsOneWidget);
+    });
+  });
+
+  group('Kelas berat (D29)', () {
+    const daftarKelas = <KelasBerat>[
+      KelasBerat(id: 'k1', nama: 'Flyweight', batasKg: 51, urutan: 0),
+      KelasBerat(id: 'k2', nama: 'Bantamweight', batasKg: 54, urutan: 1),
+      KelasBerat(id: 'k3', nama: 'Featherweight', batasKg: 57, urutan: 2),
+    ];
+
+    test('dokumen kelas rusak diabaikan, urutan dihormati', () {
+      // Tanpa nama atau batas bukan angka → dokumen dilewati, bukan mematikan
+      // seluruh daftar.
+      expect(KelasBerat.fromMap('x', {'nama': '', 'batasKg': 51}), isNull);
+      expect(KelasBerat.fromMap('x', {'nama': 'A', 'batasKg': 'lima'}), isNull);
+
+      final a = KelasBerat(id: 'a', nama: 'Welterweight', batasKg: 67, urutan: 4);
+      final b = KelasBerat(id: 'b', nama: 'Flyweight', batasKg: 51, urutan: 0);
+      final urut = [a, b]..sort(KelasBerat.bandingkan);
+      expect(urut.first.nama, 'Flyweight');
+    });
+
+    test('validasi kelas menolak nama kosong dan batas di luar 30–200', () {
+      expect(Validators.namaKelas(''), isNotNull);
+      expect(Validators.namaKelas('Flyweight'), isNull);
+      expect(Validators.batasKelas(''), isNotNull);
+      expect(Validators.batasKelas('29'), isNotNull);
+      expect(Validators.batasKelas('201'), isNotNull);
+      expect(Validators.batasKelas('57,5'), isNull);
+    });
+
+    testWidgets('pengelola melihat daftar kelas berat', (tester) async {
+      const pengelola = UserProfile(
+        uid: 'uid-admin',
+        nama: 'Pelatih Demo',
+        email: 'admin@wefight.test',
+        peran: Peran.admin,
+      );
+      final router = await pumpApp(
+        tester,
+        profil: pengelola,
+        kelas: daftarKelas,
+      );
+      router.go(AppRoutes.adminKelas);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Flyweight'), findsOneWidget);
+      expect(find.text('Batas 51 kg'), findsOneWidget);
+      expect(find.text('Bantamweight'), findsOneWidget);
+    });
+
+    testWidgets('atlet yang membuka /admin/kelas melihat akses ditolak',
+        (tester) async {
+      final router = await pumpApp(tester, kelas: daftarKelas);
+      router.go(AppRoutes.adminKelas);
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.adminAksesDitolakJudul), findsOneWidget);
+      expect(find.text('Flyweight'), findsNothing);
+    });
+
+    testWidgets('memilih kelas mengisi kolom batas berat', (tester) async {
+      final router = await pumpApp(tester, kelas: daftarKelas);
+      router.go(AppRoutes.target);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Featherweight — 57 kg').last);
+      await tester.pumpAndSettle();
+
+      final kolomBatas =
+          tester.widget<TextFormField>(find.byType(TextFormField).first);
+      expect(kolomBatas.controller!.text, '57');
+    });
+
+    testWidgets('target yang dibuka langsung tidak terisi placeholder kosong',
+        (tester) async {
+      // Skenario refresh / tautan langsung ke /target: uid belum terbaca,
+      // targetProvider mengirim Target.kosong sebagai placeholder, lalu target
+      // asli datang setelah uid diketahui. Placeholder itu tidak boleh
+      // mengunci form — kalau mengunci, form tampak kosong dan menekan Simpan
+      // menghapus target.
+      String? uidUji;
+      final targetAsli = Target(
+        batasBerat: 71,
+        tanggalTimbang: DateTime(2027, 1, 5),
+      );
+      final router = buildAppRouter();
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+            authStateProvider.overrideWith((ref) => Stream.value(null)),
+            currentUidProvider.overrideWith((ref) => uidUji),
+            targetRepositoryProvider
+                .overrideWithValue(FakeTargetRepository(awal: targetAsli)),
+            kelasBeratProvider
+                .overrideWith((ref) => Stream.value(const <KelasBerat>[])),
+          ],
+          child: MaterialApp.router(
+            theme: buildAppTheme(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      router.go(AppRoutes.target);
+      await tester.pumpAndSettle();
+
+      List<String> isiKolom() => tester
+          .widgetList<TextFormField>(find.byType(TextFormField))
+          .map((f) => f.controller?.text ?? '')
+          .toList();
+
+      // uid belum ada: form masih kosong, dan belum dikunci.
+      expect(isiKolom(), ['', '']);
+
+      // uid terbaca: target asli mengisi form.
+      uidUji = 'uid-uji';
+      ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+          .invalidate(currentUidProvider);
+      await tester.pumpAndSettle();
+
+      expect(isiKolom(), ['71', '5 Januari 2027']);
+    });
+
+    testWidgets('tanpa kelas berat, halaman Target tidak berubah',
+        (tester) async {
+      final router = await pumpApp(tester);
+      router.go(AppRoutes.target);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+      expect(find.text(AppStrings.labelBatasBerat), findsOneWidget);
     });
   });
 }

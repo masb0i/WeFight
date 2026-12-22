@@ -104,6 +104,13 @@ service cloud.firestore {
       allow write: if sudahMasuk() && request.auth.uid == uid;
     }
 
+    // Kelas berat (D29): data acuan yang diisi pengelola, dibaca semua
+    // pengguna yang masuk. Atlet tidak boleh menulisnya.
+    match /kelasBerat/{idKelas} {
+      allow read: if sudahMasuk();
+      allow write: if adalahAdmin();
+    }
+
     // Catatan berat: uid adalah field, ditulis pemilik, dibaca pengelola juga.
     match /weightLogs/{logId} {
       allow read: if sudahMasuk()
@@ -119,6 +126,12 @@ service cloud.firestore {
   }
 }
 ```
+
+**Kelas berat (D29).** Koleksi `kelasBerat` berisi data acuan yang diisi
+pengelola: `nama`, `batasKg`, `urutan`, `diperbaruiPada`. Semua pengguna yang
+masuk boleh membacanya; menulis hanya pengelola. Nilainya **disalin** ke
+`targets/{uid}.batasBerat` saat atlet memilihnya — bukan dirujuk — sehingga
+mengubah kelas tidak mengubah target atlet yang sudah ada.
 
 **Peran pengelola (D28).** `users/{uid}.peran` berisi `atlet` atau `admin`.
 Aturan di atas menolak **setiap** permintaan yang mengubah `peran` dari aplikasi,

@@ -37,6 +37,25 @@ abstract final class Validators {
   /// PLAN §3 poin 2).
   ///
   /// Koma desimal diterima karena pengguna Indonesia mengetik `71,5`.
+  /// Nama kelas berat: wajib, maksimal 30 huruf.
+  static String? namaKelas(String? value) {
+    final teks = (value ?? '').trim();
+    if (teks.isEmpty) return AppStrings.validasiNamaKelasKosong;
+    if (teks.length > 30) return AppStrings.validasiNamaKelasPanjang;
+    return null;
+  }
+
+  /// Batas berat kelas: wajib, rentangnya sama dengan berat badan (30–200).
+  static String? batasKelas(String? value) {
+    final teks = (value ?? '').trim().replaceAll(',', '.');
+    if (teks.isEmpty) return AppStrings.validasiBatasKelasKosong;
+
+    final angka = double.tryParse(teks);
+    if (angka == null) return AppStrings.validasiBeratAngka;
+    if (angka < 30 || angka > 200) return AppStrings.validasiBeratRentang;
+    return null;
+  }
+
   static String? berat(String? value) {
     final teks = (value ?? '').trim().replaceAll(',', '.');
     if (teks.isEmpty) return AppStrings.validasiBeratKosong;

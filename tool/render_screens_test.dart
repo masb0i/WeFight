@@ -22,6 +22,8 @@ import 'package:wefight/core/utils/date_format.dart';
 import 'package:wefight/features/admin/models/admin_data.dart';
 import 'package:wefight/features/admin/presentation/admin_providers.dart';
 import 'package:wefight/features/auth/presentation/auth_providers.dart';
+import 'package:wefight/features/kelas_berat/models/kelas_berat.dart';
+import 'package:wefight/features/kelas_berat/presentation/kelas_berat_providers.dart';
 import 'package:wefight/features/profile/models/user_profile.dart';
 import 'package:wefight/features/profile/presentation/profile_providers.dart';
 import 'package:wefight/features/target/models/target.dart';
@@ -29,6 +31,16 @@ import 'package:wefight/features/target/presentation/target_providers.dart';
 import 'package:wefight/features/weight_log/data/weight_log_repository.dart';
 import 'package:wefight/features/weight_log/models/weight_log.dart';
 import 'package:wefight/features/weight_log/presentation/weight_log_providers.dart';
+
+/// Kelas berat contoh untuk tangkapan layar (D29).
+const _kelasContoh = <KelasBerat>[
+  KelasBerat(id: 'k1', nama: 'Flyweight', batasKg: 51, urutan: 0),
+  KelasBerat(id: 'k2', nama: 'Bantamweight', batasKg: 54, urutan: 1),
+  KelasBerat(id: 'k3', nama: 'Featherweight', batasKg: 57, urutan: 2),
+  KelasBerat(id: 'k4', nama: 'Lightweight', batasKg: 61, urutan: 3),
+  KelasBerat(id: 'k5', nama: 'Welterweight', batasKg: 67, urutan: 4),
+  KelasBerat(id: 'k6', nama: 'Middleweight', batasKg: 72, urutan: 5),
+];
 
 /// Profil contoh untuk tangkapan layar halaman Login/Daftar/Profil.
 const _profilAtlet = UserProfile(
@@ -194,6 +206,7 @@ Future<void> _shoot(
   List<WeightLog>? logs,
   UserProfile? profil,
   AdminData? adminData,
+  List<KelasBerat>? kelas,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -226,6 +239,9 @@ Future<void> _shoot(
         ),
         adminDataProvider.overrideWith(
           (ref) async => adminData ?? _adminContoh(),
+        ),
+        kelasBeratProvider.overrideWith(
+          (ref) => Stream<List<KelasBerat>>.value(kelas ?? _kelasContoh),
         ),
       ],
       child: MaterialApp.router(
@@ -401,6 +417,13 @@ void main() {
       size: const Size(1440, 900),
       route: AppRoutes.adminAtlet,
       file: '20_admin_atlet_web.png',
+      profil: _profilAdmin,
+    );
+    await _shoot(
+      tester,
+      size: const Size(1440, 900),
+      route: AppRoutes.adminKelas,
+      file: '21_admin_kelas_web.png',
       profil: _profilAdmin,
     );
   });

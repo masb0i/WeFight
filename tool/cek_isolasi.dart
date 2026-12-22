@@ -157,7 +157,35 @@ Future<void> main() async {
       'berubah menjadi admin — aturan gagal',
     );
 
-    // 9. Pemeriksaan sisi pengelola memakai akun ketiga, yang harus
+    // 9. Kelas berat (D29): semua pengguna masuk boleh membaca, tetapi hanya
+    // pengelola yang boleh menulis.
+    final kelasDibacaB = await api.kueri(
+      koleksi: 'kelasBerat',
+      field: 'nama',
+      nilai: 'tidak-ada-kelas-ini',
+      idToken: b.idToken,
+    );
+    _periksa(
+      'Akun B membaca kelas berat',
+      kelasDibacaB.isEmpty,
+      'diizinkan (0 dokumen cocok)',
+      'seharusnya boleh dibaca',
+    );
+
+    await _periksaTolak(
+      'Akun B menulis kelas berat',
+      () => api.tulisDokumen(
+        path: 'kelasBerat/uji-isolasi',
+        idToken: b.idToken,
+        fields: {
+          'nama': fieldTeks('Kelas Uji'),
+          'batasKg': fieldAngka(60.0),
+          'urutan': fieldAngka(99.0),
+        },
+      ),
+    );
+
+    // 10. Pemeriksaan sisi pengelola memakai akun ketiga, yang harus
     // dinaikkan lewat Console lebih dulu. Kalau belum, dilewati dengan
     // catatan — bukan gagal — supaya skrip tetap berguna sebelum admin ada.
     final c = await api.masukAtauDaftar(
@@ -201,7 +229,30 @@ Future<void> main() async {
         'profil tidak terbaca oleh pengelola',
       );
 
-      // Pengelola hanya MEMBACA. Menulis catatan atlet harus tetap ditolak.
+      // Pengelola boleh menulis data acuan: kelas berat.
+      try {
+        await api.tulisDokumen(
+          path: 'kelasBerat/uji-isolasi',
+          idToken: c.idToken,
+          fields: {
+            'nama': fieldTeks('Kelas Uji'),
+            'batasKg': fieldAngka(60.0),
+            'urutan': fieldAngka(99.0),
+          },
+        );
+        _lulus++;
+        stdout.writeln('  LULUS  Pengelola menulis kelas berat ... tersimpan');
+        await api.hapusDokumen(
+          path: 'kelasBerat/uji-isolasi',
+          idToken: c.idToken,
+        );
+      } on ApiException catch (e) {
+        _gagal++;
+        stdout.writeln(
+            '  GAGAL  Pengelola menulis kelas berat ... ${e.kode}');
+      }
+
+      // Pengelola hanya MEMBACA data atlet. Menulis catatan atlet harus tetap ditolak.
       await _periksaTolak(
         'Pengelola menulis catatan atas nama atlet A',
         () => api.tulisDokumen(

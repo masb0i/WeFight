@@ -51,6 +51,12 @@ const List<NavDestination> adminDestinations = [
     label: AppStrings.navAtlet,
     route: AppRoutes.adminAtlet,
   ),
+  (
+    icon: Icons.fitness_center_outlined,
+    activeIcon: Icons.fitness_center,
+    label: AppStrings.navKelas,
+    route: AppRoutes.adminKelas,
+  ),
 ];
 
 /// Warna teks menu saat aktif/tidak aktif.
